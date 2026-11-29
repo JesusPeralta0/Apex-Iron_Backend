@@ -22,8 +22,11 @@ public class Categoria {
   @Column(name = "nombre", length = 45, nullable = false)
   private String nombre;
 
-  @Column(name = "description", columnDefinition = "TEXT", nullable = false)
+  @Column(name = "descripcion", columnDefinition = "TEXT", nullable = false)
   private String descripcion;
+  
+  public Categoria() {
+  }
 
   public Categoria(String categoria, String nombre, String descripcion) {
     this.categoria = categoria;
