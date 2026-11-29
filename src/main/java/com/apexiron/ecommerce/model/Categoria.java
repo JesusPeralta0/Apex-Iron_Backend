@@ -6,6 +6,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.util.ArrayList;
+import java.util.List;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.OneToMany;
 
 @Entity
 @Table(name = "categoria")
@@ -24,6 +28,8 @@ public class Categoria {
 
   @Column(name = "descripcion", columnDefinition = "TEXT", nullable = false)
   private String descripcion;
+  @OneToMany(mappedBy = "categoria", cascade = CascadeType.ALL)
+  private List<Producto> productos = new ArrayList<>();
   
   public Categoria() {
   }
@@ -60,6 +66,14 @@ public class Categoria {
 
   public void setDescripcion(String descripcion) {
     this.descripcion = descripcion;
+  }
+
+  public List<Producto> getProductos() {
+    return productos;
+  }
+
+  public void setProductos(List<Producto> productos) {
+    this.productos = productos;
   }
 
   @Override

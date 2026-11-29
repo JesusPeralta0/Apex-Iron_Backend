@@ -25,6 +25,10 @@ public class Producto {
   @Column(name = "stock", nullable = false)
   private Integer stock;
 
+  @ManyToOne
+  @JoinColumn(name = "id_categoria", nullable = false)
+  private Categoria categoria;
+
   public Producto(
       String nombre, String descripcion,
       BigDecimal precio, Integer stock
@@ -35,7 +39,11 @@ public class Producto {
     this.stock = stock;
   }
 
-  public Integer getIdProducto() {
+    public Producto() {
+
+    }
+
+    public Integer getIdProducto() {
     return id;
   }
 
@@ -69,6 +77,14 @@ public class Producto {
 
   public void setStock(Integer stock) {
     this.stock = stock;
+  }
+
+  public Categoria getCategoria() {
+    return categoria;
+  }
+
+  public void setCategoria(Categoria categoria) {
+    this.categoria = categoria;
   }
 
   @Override
