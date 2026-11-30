@@ -43,12 +43,36 @@ Ejemplo de body (`POST` / `PUT`):
 
 ---
 
+## Detalles de Pedido (`/api/detalles-pedido`)
+
+Definidos en `DetallePedidoController`.
+
+| Método | Ruta | Descripción |
+| :--- | :--- | :--- |
+| `GET` | `/api/detalles-pedido` | Lista todos los detalles de pedido registrados. |
+| `GET` | `/api/detalles-pedido/{id}` | Obtiene un detalle de pedido por su ID (`404 Not Found` si no existe). |
+| `GET` | `/api/detalles-pedido/pedido/{idPedido}` | Lista los detalles asociados a un pedido específico. |
+| `GET` | `/api/detalles-pedido/producto/{idProducto}` | Lista los detalles en los que aparece un producto específico. |
+| `POST` | `/api/detalles-pedido` | Agrega un producto a un pedido, calcula `precioUnitario` y `subtotal` automáticamente y descuenta el `stock` (`409 Conflict` si no hay stock suficiente). |
+| `PATCH` | `/api/detalles-pedido/{id}/cantidad?cantidad={nuevaCantidad}` | Actualiza la cantidad del detalle, recalcula el `subtotal` y ajusta la diferencia de `stock` (`409 Conflict` si no hay inventario para el aumento). |
+| `DELETE` | `/api/detalles-pedido/{id}` | Elimina un detalle de pedido y restaura las unidades al `stock` del producto. |
+
+Ejemplo de body (`POST`):
+```json
+{
+  "idPedido": 1,
+  "idProducto": 3,
+  "cantidad": 2
+}
+```
+
+---
+
 ## Módulos pendientes por definir por el equipo
 
 Las entidades y repositorios base ya se encuentran integrados, pero sus servicios, DTOs y endpoints REST quedan pendientes de definir por los responsables correspondientes:
 
 - **Categorías**: pendiente definir servicio, DTOs y endpoints REST (`Categoria` y `CategoriaRepository` integrados).
 - **Productos**: pendiente definir servicio, DTOs y endpoints REST (`Producto` y `ProductoRepository` integrados).
-- **Detalles de pedido**: pendiente definir servicio, DTOs y endpoints REST (`DetallePedido` y `DetallePedidoRepository` integrados).
 - **Autenticación / Seguridad (JWT)**: pendiente definir por el equipo (`spring-boot-starter-security` y `jjwt` permanecen comentados en `build.gradle`).
 - **Endpoints adicionales de Usuarios (`PUT`, `DELETE`, etc.)**: pendientes por definir por el equipo responsable de `Usuario`.
