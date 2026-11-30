@@ -34,6 +34,11 @@ public class UsuarioController {
     return service.getUsuarios();
   }
 
+  @GetMapping("/{id}")
+  public Usuario getUsuarioById(@PathVariable Integer id) {
+    return service.getUsuarioById(id);
+  }
+
   @PostMapping("/")
   public ResponseEntity<Usuario> addUsuario(@RequestBody Usuario user) {
     try {

@@ -23,6 +23,13 @@ public class UsuarioService {
     return repository.findAll();
   }
 
+  public Usuario getUsuarioById(Integer id) {
+    return repository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado."));
+  }
+
   public Usuario addUsuario(Usuario input) {
     if (input == null) {
       throw new IllegalArgumentException("Se requiere un usuario.");
