@@ -1,7 +1,6 @@
 package com.apexiron.ecommerce.model;
 
 import java.math.BigDecimal;
-
 import jakarta.persistence.*;
 
 @Entity
@@ -16,7 +15,7 @@ public class Producto {
   @Column(name = "nombre", length = 45, nullable = false)
   private String nombre;
 
-  @Column(name = "decription", columnDefinition = "TEXT", nullable = false)
+  @Column(name = "descripcion", columnDefinition = "TEXT", nullable = false)
   private String descripcion;
 
   @Column(name = "precio", precision = 10, scale = 2, nullable = false)
@@ -25,18 +24,35 @@ public class Producto {
   @Column(name = "stock", nullable = false)
   private Integer stock;
 
+  @Column(name = "detalle_id_detalle", nullable = false)
+  private Integer detalleIdDetalle;
+
+  @ManyToOne
+  @JoinColumn(name = "categoria_id_categoria", nullable = false)
+  private Categoria categoria;
+
+  public Producto() {
+  }
+
   public Producto(
-      String nombre, String descripcion,
-      BigDecimal precio, Integer stock
-    ) {
+          String nombre, String descripcion,
+          BigDecimal precio, Integer stock,
+          Integer detalleIdDetalle, Categoria categoria
+  ) {
     this.nombre = nombre;
     this.descripcion = descripcion;
     this.precio = precio;
     this.stock = stock;
+    this.detalleIdDetalle = detalleIdDetalle;
+    this.categoria = categoria;
   }
 
   public Integer getIdProducto() {
     return id;
+  }
+
+  public void setIdProducto(Integer id) {
+    this.id = id;
   }
 
   public String getNombre() {
@@ -71,13 +87,29 @@ public class Producto {
     this.stock = stock;
   }
 
+  public Integer getDetalleIdDetalle() {
+    return detalleIdDetalle;
+  }
+
+  public void setDetalleIdDetalle(Integer detalleIdDetalle) {
+    this.detalleIdDetalle = detalleIdDetalle;
+  }
+
+  public Categoria getCategoria() {
+    return categoria;
+  }
+
+  public void setCategoria(Categoria categoria) {
+    this.categoria = categoria;
+  }
+
   @Override
   public String toString() {
     return "Producto [getIdProducto()=" + getIdProducto()
-        + ", getNombre()=" + getNombre()
-        + ", getDescripcion()=" + getDescripcion()
-        + ", getPrecio()=" + getPrecio()
-        + ", getStock()=" + getStock()
-        + "]";
+            + ", getNombre()=" + getNombre()
+            + ", getDescripcion()=" + getDescripcion()
+            + ", getPrecio()=" + getPrecio()
+            + ", getStock()=" + getStock()
+            + "]";
   }
 }
