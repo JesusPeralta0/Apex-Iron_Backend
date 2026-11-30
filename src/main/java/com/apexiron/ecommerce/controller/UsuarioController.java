@@ -27,16 +27,11 @@ public class UsuarioController {
   @Autowired
   public UsuarioController(UsuarioService service) {
     this.service = service;
-  }// constructor
+  }
 
   @GetMapping("/")
   public List<Usuario> getUsuarios() {
     return service.getUsuarios();
-  }// getUsuarios
-
-  @GetMapping("/{id}")
-  public Usuario obtener(@PathVariable Integer id) {
-    return service.obtenerUsuario(id);
   }
 
   @PostMapping("/")
