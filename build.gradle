@@ -40,8 +40,7 @@ dependencies {
 	
 	// Pruebas con junit
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-	// Base de datos en memoria H2 solo para pruebas
-	testRuntimeOnly 'com.h2database:h2'
+
 }
 
 tasks.named('test') {
