@@ -12,6 +12,7 @@ import com.apexiron.ecommerce.dto.PedidoRequestDTO;
 import com.apexiron.ecommerce.dto.PedidoResponseDTO;
 import com.apexiron.ecommerce.model.Pedido;
 import com.apexiron.ecommerce.model.Usuario;
+import com.apexiron.ecommerce.repository.DetallePedidoRepository;
 import com.apexiron.ecommerce.repository.PedidoRepository;
 
 import jakarta.persistence.EntityManager;
@@ -24,10 +25,15 @@ public class PedidoServiceImpl implements PedidoService {
   private static final int MAX_ESTADO_LENGTH = 45;
 
   private final PedidoRepository pedidoRepository;
+  private final DetallePedidoRepository detallePedidoRepository;
   private final EntityManager entityManager;
 
-  public PedidoServiceImpl(PedidoRepository pedidoRepository, EntityManager entityManager) {
+  public PedidoServiceImpl(
+      PedidoRepository pedidoRepository,
+      DetallePedidoRepository detallePedidoRepository,
+      EntityManager entityManager) {
     this.pedidoRepository = pedidoRepository;
+    this.detallePedidoRepository = detallePedidoRepository;
     this.entityManager = entityManager;
   }
 
@@ -64,6 +70,18 @@ public class PedidoServiceImpl implements PedidoService {
   public List<PedidoResponseDTO> obtenerPorEstado(String estado) {
     String estadoValido = validarEstado(estado);
     return pedidoRepository.findByEstado(estadoValido)
+        .stream()
+        .map(this::convertirADto)
+        .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<PedidoResponseDTO> obtenerPorFecha(LocalDate fechaPedido) {
+    if (fechaPedido == null) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha del pedido es obligatoria");
+    }
+    return pedidoRepository.findByFechaPedido(fechaPedido)
         .stream()
         .map(this::convertirADto)
         .toList();
@@ -112,6 +130,11 @@ public class PedidoServiceImpl implements PedidoService {
   @Override
   public void eliminar(Integer idPedido) {
     Pedido pedidoExistente = buscarPedidoExistente(idPedido);
+    if (!detallePedidoRepository.findByPedidoIdPedido(idPedido).isEmpty()) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT,
+          "No se puede eliminar un pedido que tiene detalles asociados");
+    }
     pedidoRepository.delete(pedidoExistente);
   }
 
