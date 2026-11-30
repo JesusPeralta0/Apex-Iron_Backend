@@ -6,4 +6,6 @@ import com.apexiron.ecommerce.model.Usuario;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
 
+  boolean existsByCorreo(String correo);
+
 }
