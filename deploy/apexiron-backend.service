@@ -1,0 +1,21 @@
+[Unit]
+Description=Apex-Iron Backend (Spring Boot)
+Wants=network-online.target
+After=network-online.target docker.service podman.service
+
+[Service]
+Type=simple
+User=opc
+Group=opc
+WorkingDirectory=/opt/apexiron
+EnvironmentFile=/opt/apexiron/backend.env
+ExecStart=/usr/bin/java -Xms256m -Xmx512m -jar /opt/apexiron/apexiron-backend.jar
+SuccessExitStatus=143
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=apexiron-backend
+
+[Install]
+WantedBy=multi-user.target

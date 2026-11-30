@@ -1,15 +1,18 @@
 package com.apexiron.ecommerce.model;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import java.util.ArrayList;
-import java.util.List;
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "categoria")
@@ -28,9 +31,11 @@ public class Categoria {
 
   @Column(name = "descripcion", columnDefinition = "TEXT", nullable = false)
   private String descripcion;
+
+  @JsonIgnore
   @OneToMany(mappedBy = "categoria", cascade = CascadeType.ALL)
   private List<Producto> productos = new ArrayList<>();
-  
+
   public Categoria() {
   }
 
