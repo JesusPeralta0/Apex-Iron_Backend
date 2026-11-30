@@ -12,9 +12,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.apexiron.ecommerce.dto.UsuarioRequestDTO;
 import com.apexiron.ecommerce.dto.UsuarioResponseDTO;
-import com.apexiron.ecommerce.model.Usuario;
 import com.apexiron.ecommerce.service.UsuarioService;
+
+import jakarta.validation.Valid;
+
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
@@ -51,11 +54,9 @@ public class UsuarioController {
    *
    * @return respuesta HTTP con la colección de usuarios
    *         y código de estado {@code 200 OK}
-   * 
-   * Cambiar firma con UsuarioResponseDTO
    */
   @GetMapping
-  public ResponseEntity<List<Usuario>> getUsuarios() {
+  public ResponseEntity<List<UsuarioResponseDTO>> getUsuarios() {
     return ResponseEntity.ok(service.getUsuarios());
   }
 
@@ -69,45 +70,40 @@ public class UsuarioController {
   @GetMapping("{id}")
   public ResponseEntity<UsuarioResponseDTO> getUsuarioById(@PathVariable Integer id) {
     UsuarioResponseDTO usuario = service.getUsuarioById(id);
-    
+
     return ResponseEntity.ok(usuario);
   }
 
   /**
    * Registra un nuevo usuario en el sistema.
    *
-   * En caso de éxito devuelve el usuario creado junto
-   * con el código de estado {@code 201 CREATED}.
-   *
-   * Si se produce una violación de las restricciones
-   * de integridad de la base de datos, se devolverá un
-   * {@code 409 CONFLICT}.
-   *
-   * Si los datos proporcionados son inválidos, se
-   * devolverá un {@code 400 BAD REQUEST}.
-   *
    * @param user datos del usuario a registrar
-   * @return respuesta HTTP con el usuario creado
+   * @return respuesta HTTP con el usuario creado y el código de
+   *         estado {@code 201 CREATED}
    * 
-   * Cambiar firma con UsuarioResponseDTO
+   * @throws ResponseStatusException {@code 400 BAD REQUEST}
+   *         si los datos proporcionados son inválidos
+   * @throws ResponseStatusException {@code 409 CONFLICT}
+   *         si se produce una violación de las restricciones de
+   *         integridad de la base de datos si el objeto recibido
+   *         es null
    */
   @PostMapping
-  public ResponseEntity<Usuario> addUsuario(@RequestBody Usuario user) {
+  public ResponseEntity<UsuarioResponseDTO> addUsuario(
+      @Valid @RequestBody UsuarioRequestDTO input) {
     try {
-      Usuario created = service.addUsuario(user);
+      UsuarioResponseDTO created = service.addUsuario(input);
       return ResponseEntity.status(HttpStatus.CREATED).body(created);
     } catch (DataIntegrityViolationException exception) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT,
           "Error de integridad en la base de datos.",
-          exception
-      );
+          exception);
     } catch (IllegalArgumentException exception) {
       throw new ResponseStatusException(
-        HttpStatus.BAD_REQUEST,
-        "El usuario a registrar está mal formado en alguno de sus parámetros",
-        exception
-      );
+          HttpStatus.BAD_REQUEST,
+          "El usuario a registrar está mal formado en alguno de sus parámetros",
+          exception);
     }
   }
 }

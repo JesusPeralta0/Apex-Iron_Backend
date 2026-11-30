@@ -23,7 +23,7 @@ public class Usuario {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   @Column(name = "id_usuario", nullable = false, unique = true)
-  private Long id;
+  private Integer id;
 
   @Column(name = "nombre", nullable = false, length = 45)
   private String nombre;
@@ -74,7 +74,7 @@ public class Usuario {
     this.direccion = direccion;
   }
 
-  public Long getId() {
+  public Integer getId() {
     return id;
   }
 

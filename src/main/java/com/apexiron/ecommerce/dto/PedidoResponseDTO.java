@@ -8,12 +8,12 @@ public class PedidoResponseDTO {
   private Integer idPedido;
   private LocalDate fechaPedido;
   private String estado;
-  private Long usuarioId;
+  private Integer usuarioId;
 
   public PedidoResponseDTO() {
   }
 
-  public PedidoResponseDTO(Integer idPedido, LocalDate fechaPedido, String estado, Long usuarioId) {
+  public PedidoResponseDTO(Integer idPedido, LocalDate fechaPedido, String estado, Integer usuarioId) {
     this.idPedido = idPedido;
     this.fechaPedido = fechaPedido;
     this.estado = estado;
@@ -44,11 +44,11 @@ public class PedidoResponseDTO {
     this.estado = estado;
   }
 
-  public Long getUsuarioId() {
+  public Integer getUsuarioId() {
     return usuarioId;
   }
 
-  public void setUsuarioId(Long usuarioId) {
+  public void setUsuarioId(Integer usuarioId) {
     this.usuarioId = usuarioId;
   }
 }

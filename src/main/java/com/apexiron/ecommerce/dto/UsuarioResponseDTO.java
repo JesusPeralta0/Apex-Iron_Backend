@@ -15,7 +15,7 @@ package com.apexiron.ecommerce.dto;
  * @param isAdmin indica si el usuario posee privilegios de administrador
  */
 public record UsuarioResponseDTO(
-  Long id,
+  Integer id,
   String nombre,
   String apellido,
   String correo,

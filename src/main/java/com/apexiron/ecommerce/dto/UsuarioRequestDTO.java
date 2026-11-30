@@ -2,6 +2,7 @@ package com.apexiron.ecommerce.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -18,27 +19,29 @@ import jakarta.validation.constraints.Size;
 public record UsuarioRequestDTO(
 
   @NotBlank(message = "El nombre es obligatorio")
-  @Size(max = 45)
+  @Size(max = 45, message = "El nombre no puede superar los 45 caracteres")
   String nombre,
 
   @NotBlank(message = "El apellido es obligatorio")
-  @Size(max = 45)
+  @Size(max = 45, message = "El apellido no puede superar los 45 caracteres")
   String apellido,
 
   @NotBlank(message = "El correo es obligatorio")
   @Email(message = "Correo inválido")
+  @Size(max = 100, message = "El correo es demasiado largo")
   String correo,
 
   @NotBlank(message = "La contraseña es obligatoria")
-  @Size(min = 8, max = 255)
+  @Size(min = 8, max = 255, message = "La contraseña debe tener entre 8 y 255 caracteres")
+  @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]{8,}$")
   String contrasena,
 
   @NotBlank(message = "El teléfono es obligatorio")
-  @Size(max = 10)
+  @Pattern(regexp = "\\d{10}", message = "El teléfono debe contener exactamente 10 dígitos")
   String telefono,
 
   @NotBlank(message = "La dirección es obligatoria")
-  @Size(max = 150)
+  @Size(max = 150, message = "La dirección no puede superar los 150 caracteres")
   String direccion
 
 ) {}

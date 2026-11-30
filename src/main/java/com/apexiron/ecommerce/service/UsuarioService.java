@@ -1,15 +1,21 @@
 package com.apexiron.ecommerce.service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.apexiron.ecommerce.dto.UsuarioRequestDTO;
 import com.apexiron.ecommerce.dto.UsuarioResponseDTO;
 import com.apexiron.ecommerce.model.Usuario;
 import com.apexiron.ecommerce.repository.UsuarioRepository;
+
+import jakarta.validation.Valid;
 
 @Service
 public class UsuarioService {
@@ -20,9 +26,20 @@ public class UsuarioService {
     this.repository = repository;
   }
 
-  
-  public List<Usuario> getUsuarios() {
-    return repository.findAll();
+  public List<UsuarioResponseDTO> getUsuarios() {
+    List<Usuario> usuarios = repository.findAll();
+    List<UsuarioResponseDTO> usuariosDto = new ArrayList<>();
+
+    usuarios.forEach(usuario -> usuariosDto.add(
+        new UsuarioResponseDTO(
+            usuario.getId(),
+            usuario.getNombre(),
+            usuario.getApellido(),
+            usuario.getCorreo(),
+            usuario.getTelefono(),
+            usuario.getDireccion(),
+            usuario.getIsAdmin())));
+    return usuariosDto;
   }
 
   public UsuarioResponseDTO getUsuarioById(Integer id) {
@@ -43,49 +60,53 @@ public class UsuarioService {
 
   /**
    * Registra un nuevo usuario en el sistema.
-   *
-   * En caso de éxito devuelve el usuario creado.
-   *
-   * Si se produce una violación de las restricciones
-   * de integridad de la base de datos, se devolverá un
-   * {@code ResponseStatusException}.
-   *
-   * Si falta algún dato o no hay cuerpo, devolverá 
-   * {@code IllegalArgumentException}.
+   * 
+   * En caso de éxito devuelve un objeto con los datos
+   * no sensibles del usuario creado.
    *
    * @param input datos del usuario a registrar
-   * @return El usaurio registrado
+   * @return el usuario registrado
+   * @throws IllegalArgumentException si el objeto recibido es null
+   * @throws ResponseStatusException si el correo ya está registrado
+   *         o hay una violación de las restricciones de integridad
+   *         de la base de datos
    */
-  public Usuario addUsuario(Usuario input) {
-    if (input == null) {
-      throw new IllegalArgumentException("Se requiere un usuario.");
-    }
+  public UsuarioResponseDTO addUsuario(@Valid @RequestBody UsuarioRequestDTO input) {
+    if (input == null)
+      throw new IllegalArgumentException("Se requiere un usuario");
 
-    String nombre = input.getNombre();
-    String apellido = input.getApellido();
-    String correo = input.getCorreo();
-    String contrasena = input.getContrasena();
-    String telefono = input.getTelefono();
-    String direccion = input.getDireccion();
-
-    if (nombre == null || nombre.isBlank()
-        || apellido == null || apellido.isBlank()
-        || correo == null || correo.isBlank()
-        || contrasena == null || contrasena.isBlank()
-        || telefono == null || telefono.isBlank()
-        || direccion == null || direccion.isBlank()) {
-      throw new IllegalArgumentException("Hay valores vacíos en el usuario.");
-    }
-
-    boolean existe = repository.existsByCorreo(correo);
-    if (existe) {
+    if (repository.existsByCorreo(input.correo()))
       throw new ResponseStatusException(
-          HttpStatus.CONFLICT,
-          "Ya existe un usuario con ese correo.");
-    }
+        HttpStatus.CONFLICT, "El correo ya está registrado"
+      );
 
-    Usuario nuevoUsuario = new Usuario(
-        nombre, apellido, correo, contrasena, telefono, direccion);
-    return repository.save(nuevoUsuario);
+    try {
+      Usuario usuario = new Usuario();
+
+      usuario.setNombre(input.nombre().trim());
+      usuario.setApellido(input.apellido().trim());
+      usuario.setCorreo(input.correo().trim().toLowerCase());
+      // usuario.setContrasena(passwordEncoder.encode(input.contrasena()));
+      usuario.setContrasena(input.contrasena());
+      usuario.setTelefono(input.telefono());
+      usuario.setDireccion(input.direccion().trim());
+
+      Usuario guardado = repository.save(usuario);
+
+      return new UsuarioResponseDTO(
+        guardado.getId(),
+        guardado.getNombre(),
+        guardado.getApellido(),
+        guardado.getCorreo(),
+        guardado.getTelefono(),
+        guardado.getDireccion(),
+        guardado.getIsAdmin());
+    } catch (DataIntegrityViolationException e) {
+        throw new ResponseStatusException(
+            HttpStatus.CONFLICT,
+            "No fue posible registrar el usuario debido a una restricción de integridad",
+            e
+        );
+    }
   }
 }
