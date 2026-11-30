@@ -180,7 +180,7 @@ public class PedidoServiceImpl implements PedidoService {
 
   // convierte la entidad pedido al objeto de respuesta
   private PedidoResponseDTO convertirADto(Pedido pedido) {
-    Integer usuarioId = pedido.getUsuario() != null ? pedido.getUsuario().getId() : null;
+    Long usuarioId = pedido.getUsuario() != null ? pedido.getUsuario().getId() : null;
     return new PedidoResponseDTO(
         pedido.getIdPedido(),
         pedido.getFechaPedido(),

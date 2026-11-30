@@ -76,7 +76,7 @@ public class Pedido {
 
   @Override
   public String toString() {
-    Integer usuarioId = usuario != null ? usuario.getId() : null;
+    Long usuarioId = usuario != null ? usuario.getId() : null;
     return "Pedido [idPedido=" + idPedido
         + ", fechaPedido=" + fechaPedido
         + ", estado=" + estado

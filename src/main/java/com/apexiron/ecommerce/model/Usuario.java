@@ -7,6 +7,15 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+/**
+ * Entidad que representa a un usuario registrado en el sistema.
+ *
+ * Almacena la información personal y de acceso de un usuario,
+ * así como su nivel de privilegios dentro de la aplicación.
+ *
+ * Esta entidad se encuentra asociada a la tabla {@code usuario}
+ * de la base de datos.
+ */
 @Entity
 @Table(name = "usuario")
 public class Usuario {
@@ -14,7 +23,7 @@ public class Usuario {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   @Column(name = "id_usuario", nullable = false, unique = true)
-  private Integer id;
+  private Long id;
 
   @Column(name = "nombre", nullable = false, length = 45)
   private String nombre;
@@ -22,25 +31,38 @@ public class Usuario {
   @Column(name = "apellido", nullable = false, length = 45)
   private String apellido;
 
-  @Column(name = "correo", nullable = false, unique = true, length = 45)
+  @Column(name = "correo", nullable = false, unique = true, length = 100)
   private String correo;
 
-  @Column(name = "contraseña", nullable = false, length = 225)
+  @Column(name = "contraseña", nullable = false, length = 255)
   private String contrasena;
 
-  @Column(name = "telefono", nullable = false, length = 45)
+  @Column(name = "telefono", nullable = false, length = 10)
   private String telefono;
 
   @Column(name = "direccion", nullable = false, length = 150)
   private String direccion;
 
-  // Problemas con la base de datos. ¡¡¡Hay duplicados!!!
-  // Hay que poner valores por defecto también, porfa
   @Column(name = "is_admin", nullable = false)
   private Boolean isAdmin = false;
 
-  public Usuario() {}
+  /**
+   * Constructor sin argumentos requerido por JPA
+   * para la creación y gestión de entidades.
+   */
+  public Usuario() {
+  }
 
+  /**
+   * Crea un nuevo usuario con la información proporcionada.
+   *
+   * @param nombre nombre del usuario
+   * @param apellido apellido del usuario 
+   * @param correo dirección de correo electrónico
+   * @param contrasena contraseña del usuario
+   * @param telefono número telefónico del usuario
+   * @param direccion dirección del usuario
+   */
   public Usuario(
       String nombre, String apellido, String correo, String contrasena,
       String telefono, String direccion) {
@@ -52,7 +74,7 @@ public class Usuario {
     this.direccion = direccion;
   }
 
-  public Integer getId() {
+  public Long getId() {
     return id;
   }
 
@@ -117,7 +139,6 @@ public class Usuario {
     return "Usuario [getId()=" + getId()
         + ", getNombre()=" + getNombre()
         + ", getApellido()=" + getApellido()
-        + ", getCorreo()=" + getCorreo()
         + ", getContrasena()=" + getContrasena()
         + ", getTelefono()=" + getTelefono()
         + ", getDireccion()=" + getDireccion()

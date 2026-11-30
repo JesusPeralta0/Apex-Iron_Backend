@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.apexiron.ecommerce.dto.UsuarioResponseDTO;
 import com.apexiron.ecommerce.model.Usuario;
 import com.apexiron.ecommerce.repository.UsuarioRepository;
 
@@ -19,17 +20,42 @@ public class UsuarioService {
     this.repository = repository;
   }
 
+  
   public List<Usuario> getUsuarios() {
     return repository.findAll();
   }
 
-  public Usuario getUsuarioById(Integer id) {
-    return repository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Usuario no encontrado."));
+  public UsuarioResponseDTO getUsuarioById(Integer id) {
+    Usuario usuario = repository.findById(id)
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.NOT_FOUND,
+            "Usuario no encontrado."));
+
+    return new UsuarioResponseDTO(
+        usuario.getId(),
+        usuario.getNombre(),
+        usuario.getApellido(),
+        usuario.getCorreo(),
+        usuario.getTelefono(),
+        usuario.getDireccion(),
+        usuario.getIsAdmin());
   }
 
+  /**
+   * Registra un nuevo usuario en el sistema.
+   *
+   * En caso de éxito devuelve el usuario creado.
+   *
+   * Si se produce una violación de las restricciones
+   * de integridad de la base de datos, se devolverá un
+   * {@code ResponseStatusException}.
+   *
+   * Si falta algún dato o no hay cuerpo, devolverá 
+   * {@code IllegalArgumentException}.
+   *
+   * @param input datos del usuario a registrar
+   * @return El usaurio registrado
+   */
   public Usuario addUsuario(Usuario input) {
     if (input == null) {
       throw new IllegalArgumentException("Se requiere un usuario.");
