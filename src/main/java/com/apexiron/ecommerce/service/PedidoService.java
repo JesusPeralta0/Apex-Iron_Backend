@@ -1,5 +1,6 @@
 package com.apexiron.ecommerce.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import com.apexiron.ecommerce.dto.PedidoRequestDTO;
@@ -15,6 +16,8 @@ public interface PedidoService {
   List<PedidoResponseDTO> obtenerPorUsuario(Integer usuarioId);
 
   List<PedidoResponseDTO> obtenerPorEstado(String estado);
+
+  List<PedidoResponseDTO> obtenerPorFecha(LocalDate fechaPedido);
 
   PedidoResponseDTO crear(PedidoRequestDTO request);
 

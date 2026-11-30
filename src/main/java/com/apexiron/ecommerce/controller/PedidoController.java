@@ -1,5 +1,6 @@
 package com.apexiron.ecommerce.controller;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -48,6 +49,11 @@ public class PedidoController {
     @GetMapping("/estado/{estado}")
     public List<PedidoResponseDTO> obtenerPorEstado(@PathVariable("estado") String estado) {
         return pedidoService.obtenerPorEstado(estado);
+    }
+
+    @GetMapping("/fecha/{fecha}")
+    public List<PedidoResponseDTO> obtenerPorFecha(@PathVariable("fecha") LocalDate fecha) {
+        return pedidoService.obtenerPorFecha(fecha);
     }
 
     @PostMapping

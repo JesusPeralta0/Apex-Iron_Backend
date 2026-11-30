@@ -1,0 +1,79 @@
+-- esquema corregido
+-- alineado con las entidades JPA (Hibernate 7 / spring.jpa.hibernate.ddl-auto=validate)
+-- y con los errores del diagrama entidad-relacion que teniamos:
+--   * producto: id_producto como unica PK, categoria_id_categoria solo como FK (sin detalle_id_detalle)
+--   * usuario: contrasena VARCHAR(255) y is_admin con valor por defecto 0
+--   * detalle_pedido: PK simple id_detalle, FKs a pedido y producto, precio_unitario y subtotal
+
+-- Uso:
+-- mysql -u <usuario> -p <nombre_bd> < deploy/schema.sql
+
+-- Se creó tabla y se asignó el tipo de codificación utf8 porque usamos la letra 'ñ' en contraseña
+--   CREATE DATABASE IF NOT EXISTS apexiron
+--     CHARACTER SET utf8mb4
+--     COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS usuario (
+    id_usuario INT NOT NULL AUTO_INCREMENT,
+    nombre VARCHAR(45) NOT NULL,
+    apellido VARCHAR(45) NOT NULL,
+    correo VARCHAR(45) NOT NULL,
+    `contraseña` VARCHAR(255) NOT NULL,
+    telefono VARCHAR(45) NOT NULL,
+    direccion VARCHAR(150) NOT NULL,
+    is_admin BIT(1) NOT NULL DEFAULT 0,
+    PRIMARY KEY (id_usuario),
+    CONSTRAINT uk_usuario_correo UNIQUE (correo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS categoria (
+    id_categoria INT NOT NULL AUTO_INCREMENT,
+    categoria VARCHAR(80) NOT NULL,
+    nombre VARCHAR(45) NOT NULL,
+    descripcion TEXT NOT NULL,
+    PRIMARY KEY (id_categoria)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS producto (
+    id_producto INT NOT NULL AUTO_INCREMENT,
+    nombre VARCHAR(45) NOT NULL,
+    descripcion TEXT NOT NULL,
+    precio DECIMAL(10, 2) NOT NULL,
+    stock INT NOT NULL,
+    categoria_id_categoria INT NOT NULL,
+    PRIMARY KEY (id_producto),
+    INDEX idx_producto_categoria (categoria_id_categoria),
+    CONSTRAINT fk_producto_categoria
+        FOREIGN KEY (categoria_id_categoria)
+        REFERENCES categoria (id_categoria)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS pedido (
+    id_pedido INT NOT NULL AUTO_INCREMENT,
+    fecha_pedido DATE NOT NULL,
+    estado VARCHAR(45) NOT NULL,
+    usuario_id_usuario INT NOT NULL,
+    PRIMARY KEY (id_pedido),
+    INDEX idx_pedido_usuario (usuario_id_usuario),
+    CONSTRAINT fk_pedido_usuario
+        FOREIGN KEY (usuario_id_usuario)
+        REFERENCES usuario (id_usuario)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS detalle_pedido (
+    id_detalle INT NOT NULL AUTO_INCREMENT,
+    id_pedido INT NOT NULL,
+    id_producto INT NOT NULL,
+    cantidad INT NOT NULL,
+    precio_unitario DECIMAL(10, 2) NOT NULL,
+    subtotal DECIMAL(10, 2) NOT NULL,
+    PRIMARY KEY (id_detalle),
+    INDEX idx_detalle_pedido (id_pedido),
+    INDEX idx_detalle_producto (id_producto),
+    CONSTRAINT fk_detalle_pedido
+        FOREIGN KEY (id_pedido)
+        REFERENCES pedido (id_pedido),
+    CONSTRAINT fk_detalle_producto
+        FOREIGN KEY (id_producto)
+        REFERENCES producto (id_producto)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
