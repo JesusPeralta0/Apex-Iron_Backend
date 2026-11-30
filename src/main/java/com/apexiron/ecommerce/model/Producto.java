@@ -16,7 +16,7 @@ public class Producto {
   @Column(name = "nombre", length = 45, nullable = false)
   private String nombre;
 
-  @Column(name = "decription", columnDefinition = "TEXT", nullable = false)
+  @Column(name = "descripcion", columnDefinition = "TEXT", nullable = false)
   private String descripcion;
 
   @Column(name = "precio", precision = 10, scale = 2, nullable = false)
@@ -25,14 +25,23 @@ public class Producto {
   @Column(name = "stock", nullable = false)
   private Integer stock;
 
+  // relacion muchos a uno con la tabla categoria
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "categoria_id_categoria", nullable = false)
+  private Categoria categoria;
+
+  // constructor vacio, lo exige JPA
+  public Producto() {
+  }
+
   public Producto(
       String nombre, String descripcion,
-      BigDecimal precio, Integer stock
-    ) {
+      BigDecimal precio, Integer stock, Categoria categoria) {
     this.nombre = nombre;
     this.descripcion = descripcion;
     this.precio = precio;
     this.stock = stock;
+    this.categoria = categoria;
   }
 
   public Integer getIdProducto() {
@@ -69,6 +78,14 @@ public class Producto {
 
   public void setStock(Integer stock) {
     this.stock = stock;
+  }
+
+  public Categoria getCategoria() {
+    return categoria;
+  }
+
+  public void setCategoria(Categoria categoria) {
+    this.categoria = categoria;
   }
 
   @Override
