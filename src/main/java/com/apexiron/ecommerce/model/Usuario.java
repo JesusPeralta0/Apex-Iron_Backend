@@ -34,21 +34,22 @@ public class Usuario {
   @Column(name = "direccion", nullable = false, length = 150)
   private String direccion;
 
-  @Column(name = "isAdmin", nullable = false)
-  private Boolean isAdmin;
+  // Problemas con la base de datos. ¡¡¡Hay duplicados!!!
+  // Hay que poner valores por defecto también, porfa
+  @Column(name = "is_admin", nullable = false)
+  private Boolean isAdmin = false;
 
   public Usuario() {}
 
   public Usuario(
       String nombre, String apellido, String correo, String contrasena,
-      String telefono, String direccion, Boolean isAdmin) {
+      String telefono, String direccion) {
     this.nombre = nombre;
     this.apellido = apellido;
     this.correo = correo;
     this.contrasena = contrasena;
     this.telefono = telefono;
     this.direccion = direccion;
-    this.isAdmin = isAdmin;
   }
 
   public Integer getId() {
