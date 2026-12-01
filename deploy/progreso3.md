@@ -1,6 +1,6 @@
 # Qué llevamos y qué nos falta
 
-Aquí se resume el progreso actual del backend comparándolo con lo que teníamos pendiente en `progreso2.md`. Se muestra tanto lo que **ya quedó integrado y probado** (incluyendo el cierre e integración de **Productos** y **Categorías**) como los **avances que ya subimos en las demás ramas** (con los ajustes concretos para poder integrarlas sin romper pruebas ni conflictos).
+Aquí se resume el progreso actual del backend comparándolo con lo que teníamos pendiente en `progreso2.md`. **Los 5 módulos core (`Categoría`, `Producto`, `Usuario`, `Pedido`, `DetallePedido`), el soporte de `CORS`, el manejo global de errores, `/api/health` y la capa de `Autenticación / Seguridad (JWT + BCrypt)` ya quedaron completos, probados y documentados.**
 
 
 ## Resumen
@@ -11,12 +11,12 @@ Aquí se resume el progreso actual del backend comparándolo con lo que teníamo
 | **DetallePedido** | Listo | Listo | Listo | Listo | Listo | Listo | Completo e integrado (`feature/detalle-pedido` ya se puede eliminar) |
 | **Producto** | Listo | Listo (`@EntityGraph`) | Listo | Listo (`@Transactional`) | Listo (7 endpoints) | Listo (5 suites) | **Completo e integrado** (`feature/producto-api` integrada en PR #14) |
 | **Categoría** | Listo | Listo (`findByCategoria`) | Listo | Listo (`@Transactional`) | Listo (6 endpoints) | Listo (5 suites) | **Completo e integrado** (ramas de César y Alann unificadas con ajustes y pruebas) |
-| **Usuario** | Listo | Listo (`existsByCorreoIgnoreCase`) | Listo (`Request`, `Update`, `Response`) | Listo (`@Transactional`) | Listo (5 endpoints CRUD) | Listo (5 suites) | **Completo e integrado** (`feat/usuarios-endpoints` integrada con ajustes y pruebas; pendiente BCrypt con Seguridad) |
-| **Autenticación / Seguridad (JWT + BCrypt)** | — | — | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
+| **Usuario** | Listo | Listo (`existsByCorreoIgnoreCase`, `findByCorreoIgnoreCase`) | Listo (`Request`, `Update`, `Response`) | Listo (`@Transactional` + `BCrypt` + propiedad) | Listo (5 endpoints CRUD) | Listo (5 suites) | **Completo e integrado** (contraseñas cifradas con BCrypt; `isAdmin` solo vía SQL directo en MySQL) |
+| **Autenticación / Seguridad (JWT + BCrypt)** | — | — | Listo (`Login`, `Auth`) | Listo (`AuthService` + `JwtService`) | Listo (`/api/auth/register`, `/login`, `/me`) | Listo (3 suites) | **Completo e integrado** (`SecurityConfig`, `JwtAuthenticationFilter`, roles `isAdmin` y propiedad de recursos) |
 | **CORS, Manejo global de errores y Health** | — | — | Listo (`ApiErrorResponse`) | — | Listo (`GET /api/health` + `CorsConfig` + `GlobalExceptionHandler`) | Listo (3 suites) | **Completo e integrado** (`CORS_ALLOWED_ORIGINS`, errores JSON estandarizados y `/api/health`) |
-| **Despliegue CI/CD y Schema SQL** | — | — | — | — | — | — | Base lista (`schema.sql` alineado, `apexiron_db` y `CORS_ALLOWED_ORIGINS` listos; agregar vars de JWT cuando exista Seguridad) |
+| **Despliegue CI/CD y Schema SQL** | — | — | — | — | — | — | **Listo** (`schema.sql`, `apexiron_db`, `CORS_ALLOWED_ORIGINS`, `JWT_SECRET` y `JWT_EXPIRATION_MS` configurados) |
 
-Ahorita ya tenemos **178 pruebas pasando** (31 suites: subimos de 170 a 178 al agregar **8 pruebas nuevas** de `CorsConfig`, `GlobalExceptionHandler` y `HealthController`, junto con los 5 módulos core y la prueba integral de compra).
+Ahorita ya tenemos **186 pruebas pasando** (34 suites: subimos de 178 a 186 al agregar **8 pruebas nuevas** de `JwtServiceTest`, `AuthServiceTest` y `SecurityIntegrationTest`, además de actualizar `FlujoCompraIntegrationTest` y `GlobalExceptionHandlerTest` con autenticación real JWT + BCrypt).
 
 
 ## Contraste de avances por módulo frente al progreso2.md anterior
@@ -60,21 +60,19 @@ En `progreso2.md` solo teníamos los DTOs y el servicio en `feature/categoria-dt
 -  Se conservaron intactos `build.gradle` (manteniendo H2 para pruebas/CI) y `application.properties`.
 -  Pruebas unitarias y de repositorio (5 clases, 24 pruebas nuevas pasando — incluyendo las pruebas de controlador de Alann adaptadas a DTOs) y documentación actualizada en `deploy/endpoints.md`.
 
-> **Limpieza de ramas:** Una vez integrado el PR a `develop`, ya podemos eliminar `feature/categoria-dto-servicio` y `feature/categoria-producto`.
+> **Nota:** Integrado en `develop` (PR #15); las ramas `feature/categoria-dto-servicio` y `feature/categoria-producto` ya se pueden eliminar.
 
 ---
 
 ### 3. Módulo de Usuarios (`/api/usuarios`) Ya quedó completo
-Respecto a `progreso2.md`, con el trabajo de Raúl y Yessica en `feat/usuarios-endpoints` y las correcciones aplicadas al integrarlo, **ya tenemos listo, probado y documentado**:
+Respecto a `progreso2.md`, con el trabajo de Raúl y Yessica en `feat/usuarios-endpoints` y las correcciones aplicadas al integrarlo (PR #16), **ya tenemos listo, probado y documentado**:
 -  `GET /api/usuarios`, `GET /api/usuarios/{id}`, `POST /api/usuarios`, `PUT /api/usuarios/{id}` y `DELETE /api/usuarios/{id}` con nombres explícitos en `@PathVariable("id")`, rutas normalizadas (`"/{id}"`) y sin imports duplicados ni `try/catch` redundante.
 -  DTOs completos: `UsuarioRequestDTO` (con `@Pattern` actualizado para permitir caracteres especiales sin espacios y mensaje en español), `UsuarioUpdateRequestDTO` (permite editar perfil con `contrasena` opcional) y `UsuarioResponseDTO` (sin exponer la contraseña).
--  `UsuarioRepository` actualizado con `existsByCorreoIgnoreCase` y `PedidoRepository` con `existsByUsuario_Id` para evitar cargar listas en memoria al eliminar.
--  `UsuarioService` con `@Transactional` (`readOnly = true` en lecturas), normalización de correo antes de validar duplicados, comparación `equalsIgnoreCase`, validación de IDs inválidos (`400 Bad Request`) y protección `409 Conflict` al eliminar usuarios con pedidos asociados.
+-  `UsuarioRepository` actualizado con `existsByCorreoIgnoreCase` y `findByCorreoIgnoreCase`, y `PedidoRepository` con `existsByUsuario_Id` para evitar cargar listas en memoria al eliminar.
+-  `UsuarioService` con `@Transactional` (`readOnly = true` en lecturas), normalización de correo antes de validar duplicados, comparación `equalsIgnoreCase`, validación de IDs inválidos (`400 Bad Request`), protección de propiedad (`403 Forbidden`) y protección `409 Conflict` al eliminar usuarios con pedidos asociados.
 -  `deploy/schema.sql` alineado (`correo VARCHAR(100)` y `telefono VARCHAR(10)`) y base de datos `apexiron_db` confirmada en `src/main/resources/application.properties`.
--  Pruebas unitarias, de repositorio, de controlador y de integración del flujo completo de compra (22 pruebas nuevas pasando) y documentación actualizada en `deploy/endpoints.md`.
-
-**Único pendiente del módulo (ligado a Seguridad):**
-- [ ] Encriptar contraseñas con `BCryptPasswordEncoder` cuando activemos Spring Security.
+-  Contraseñas cifradas con `BCryptPasswordEncoder` tanto al registrar como al actualizar, con `isAdmin` siempre bloqueado en `false` desde la API (solo modificable mediante query directo en MySQL).
+-  Pruebas unitarias, de repositorio, de controlador y de integración (22 pruebas pasando) y documentación actualizada en `deploy/endpoints.md`.
 
 ---
 
@@ -84,17 +82,16 @@ Respecto a `progreso2.md`, con el trabajo de Raúl y Yessica en `feat/usuarios-e
 
 ---
 
-### 5. Seguridad, Autenticación y Roles (`Spring Security` + `JWT`) Pendiente
-En `build.gradle`, seguimos teniendo comentadas las dependencias de `spring-boot-starter-security` y `jjwt`. Para iniciar sesión y proteger rutas administrativas **nos falta**:
-- [ ] Activar `spring-boot-starter-security` y `jjwt` en `build.gradle`.
-- [ ] Implementar la infraestructura JWT (`JwtService`, `JwtAuthenticationFilter` y `AuthenticatedUser`) y `PasswordEncoder` (`BCryptPasswordEncoder`).
-- [ ] Configurar `SecurityConfig` (sesión stateless, rutas públicas del catálogo y login/registro, rutas protegidas para usuarios autenticados y rutas exclusivas para `isAdmin = true`).
-- [ ] Implementar los endpoints de autenticación (`AuthController` + `AuthService` + `LoginRequestDTO` + `AuthResponseDTO`):
-  - `POST /api/auth/register` registrar usuario (`isAdmin = false`), encriptar contraseña y devolver JWT + datos del usuario.
-  - `POST /api/auth/login` validar credenciales y devolver JWT + datos del usuario.
-  - `GET /api/auth/me` devolver datos del usuario autenticado para restaurar sesión en el frontend.
-- [ ] Proteger el acceso a datos ajenos (que un usuario normal solo consulte/edite su propio perfil y sus propios pedidos, salvo que sea admin).
-- [ ] Agregar las variables `JWT_SECRET` y `JWT_EXPIRATION_MS` en `application.properties`, `application-prod.properties` y `.github/workflows/deploy-master.yml`.
+### 5. Seguridad, Autenticación y Roles (`Spring Security` + `JWT` + `BCrypt`) Ya quedó completo
+- [x] Activadas las dependencias `spring-boot-starter-security`, `spring-boot-starter-security-test` y `jjwt` (`0.13.0`) en `build.gradle`.
+- [x] Implementada la infraestructura JWT (`AuthenticatedUser`, `JwtService`, `JwtAuthenticationFilter`, `SecurityUtils`) y cifrado `BCryptPasswordEncoder` en `AuthService` y `UsuarioService`.
+- [x] Configurado `SecurityConfig` sin estado (`STATELESS`), CORS integrado, respuestas JSON `401`/`403` con `ApiErrorResponse`, catálogo público en lectura (`GET`), administración exclusiva para `isAdmin = true` y protección de propiedad sobre perfiles, pedidos y detalles.
+- [x] Implementados los endpoints de autenticación (`AuthController` + `AuthService` + `LoginRequestDTO` + `AuthResponseDTO`):
+  - `POST /api/auth/register` registra cliente (`isAdmin = false` siempre, sin exponer cambio de rol por API), cifra contraseña y devuelve JWT + datos del usuario.
+  - `POST /api/auth/login` valida credenciales con BCrypt y devuelve JWT + datos del usuario.
+  - `GET /api/auth/me` devuelve datos frescos del usuario autenticado para restaurar sesión en el frontend.
+- [x] Regla de seguridad de `isAdmin`: únicamente modificable mediante consulta directa en MySQL (`UPDATE usuario SET is_admin = 1 WHERE correo = '...';`), nunca mediante endpoint.
+- [x] Agregadas las variables `JWT_SECRET` y `JWT_EXPIRATION_MS` en `application.properties`, `application-prod.properties` y `.github/workflows/deploy-master.yml`.
 
 
 ### 6. CORS, Manejo global de errores y Chequeo de salud Ya quedó completo
@@ -104,16 +101,16 @@ En `build.gradle`, seguimos teniendo comentadas las dependencias de `spring-boot
 - [x] **Pruebas agregadas**: `CorsConfigTest`, `GlobalExceptionHandlerTest` y `HealthControllerTest` (8 pruebas nuevas pasando).
 
 
-### 7. Pruebas de integración, validación con Frontend y despliegue final — En progreso
-- [x] Agregar pruebas de integración del flujo completo de compra (`Categoría -> Producto -> Usuario -> Pedido -> DetallePedido -> control de stock -> eliminaciones`, cubierto en `FlujoCompraIntegrationTest`).
+### 7. Pruebas de integración, validación con Frontend y despliegue final — Casi listo
+- [x] Agregar pruebas de integración del flujo completo de compra autenticado (`FlujoCompraIntegrationTest`).
+- [x] Agregar pruebas de integración de autenticación, roles y permisos (`SecurityIntegrationTest`: `401` sin token, `403` sin rol admin, acceso propio vs ajeno, cifrado BCrypt y bloqueo de escalación de `isAdmin`).
+- [x] Mantener actualizados `deploy/endpoints.md` y `deploy/schema.sql`.
 - [ ] Confirmar con el equipo de Frontend si `Producto` y `deploy/schema.sql` necesitan columna de imagen (`imagen_url`).
-- [ ] Agregar pruebas de integración de autenticación, roles y permisos (`401` sin token, `403` sin rol admin, acceso propio vs ajeno).
-- [ ] Mantener actualizados `deploy/endpoints.md` y `deploy/schema.sql` cuando integremos Seguridad.
-- [ ] Verificar secrets en GitHub Actions y realizar el primer merge `develop -> master` para desplegar en el servidor AlmaLinux.
+- [ ] Verificar secrets en GitHub Actions (`JWT_SECRET`, `CORS_ALLOWED_ORIGINS`, `DB_*`, `SSH_*`) y realizar el primer merge `develop -> master` para desplegar en el servidor AlmaLinux.
 
 
 ## Orden sugerido para continuar como equipo
 
-1. **Limpiar ramas ya integradas/obsoletas** (`feature/detalle-pedido`, `feature/producto`, `feature/producto-api`, `feature/categoria-dto-servicio`, `feature/categoria-producto` y `feat/usuarios-endpoints`).
-2. **Activar Seguridad (BCrypt + JWT + roles `isAdmin`)** y los endpoints de `/api/auth` (`isAdmin` únicamente modificable por SQL directo en MySQL, nunca vía endpoint).
-3. **Correr pruebas de integración de seguridad** y actualizar el workflow de despliegue con `JWT_SECRET` y `JWT_EXPIRATION_MS` antes de pasar a `master`.
+1. **Pruebas manuales en local con Postman/Bruno** sobre MySQL (`apexiron_db` + `deploy/schema.sql`) verificando login, JWT, roles y CRUDs.
+2. **Integrar pruebas reales con el Frontend** y confirmar si `Producto` requiere columna `imagen_url`.
+3. **Limpiar ramas ya integradas/obsoletas** en GitHub y configurar secrets (`JWT_SECRET` y `CORS_ALLOWED_ORIGINS`) antes de hacer merge `develop -> master`.

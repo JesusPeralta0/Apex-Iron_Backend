@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -15,6 +16,7 @@ import com.apexiron.ecommerce.dto.UsuarioUpdateRequestDTO;
 import com.apexiron.ecommerce.model.Usuario;
 import com.apexiron.ecommerce.repository.PedidoRepository;
 import com.apexiron.ecommerce.repository.UsuarioRepository;
+import com.apexiron.ecommerce.security.SecurityUtils;
 
 // se agrego manejo transaccional a nivel de clase para asegurar que las operaciones sobre usuarios sean consistentes en base de datos
 @Service
@@ -22,13 +24,17 @@ import com.apexiron.ecommerce.repository.UsuarioRepository;
 public class UsuarioService {
   private final UsuarioRepository repository;
   private final PedidoRepository pedidoRepository;
+  // se inyecto el codificador de contrasenas para almacenar todas las claves cifradas con bcrypt y nunca en texto plano
+  private final PasswordEncoder passwordEncoder;
 
   @Autowired
   public UsuarioService(
           UsuarioRepository repository,
-          PedidoRepository pedidoRepository) {
+          PedidoRepository pedidoRepository,
+          PasswordEncoder passwordEncoder) {
     this.repository = repository;
     this.pedidoRepository = pedidoRepository;
+    this.passwordEncoder = passwordEncoder;
   }
 
   // se marco la consulta como solo lectura para mejorar el rendimiento y evitar cambios accidentales en la base de datos
@@ -45,6 +51,8 @@ public class UsuarioService {
   public UsuarioResponseDTO getUsuarioById(Integer id) {
     // se valido el identificador antes de consultar porque un valor nulo o menor a uno causaba un error interno en lugar de una peticion invalida
     validarId(id);
+    // se valido que solo el propietario de la cuenta o un administrador pueda consultar este perfil
+    SecurityUtils.requireAdminOrOwner(id);
 
     Usuario usuario = repository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(
@@ -58,6 +66,8 @@ public class UsuarioService {
   public UsuarioResponseDTO updateUsuario(Integer id, UsuarioUpdateRequestDTO input) {
     // se valido el identificador antes de consultar porque un valor nulo o menor a uno causaba un error interno en lugar de una peticion invalida
     validarId(id);
+    // se valido que solo el propietario de la cuenta o un administrador pueda modificar este perfil
+    SecurityUtils.requireAdminOrOwner(id);
 
     // se valido que la solicitud no llegue nula para devolver un error de peticion invalida y evitar fallos inesperados
     if (input == null) {
@@ -86,7 +96,8 @@ public class UsuarioService {
     usuario.setCorreo(correo);
     // se actualizo la contrasena solo cuando llega informada para permitir editar el perfil sin obligar al usuario a reenviar su clave
     if (input.contrasena() != null && !input.contrasena().isBlank()) {
-      usuario.setContrasena(input.contrasena());
+      // se cifro la nueva contrasena con bcrypt antes de guardarla en base de datos
+      usuario.setContrasena(passwordEncoder.encode(input.contrasena()));
     }
     usuario.setTelefono(input.telefono().trim());
     usuario.setDireccion(input.direccion().trim());
@@ -106,6 +117,8 @@ public class UsuarioService {
   public void deleteUsuario(Integer id) {
     // se valido el identificador antes de consultar porque un valor nulo o menor a uno causaba un error interno en lugar de una peticion invalida
     validarId(id);
+    // se valido que solo el propietario de la cuenta o un administrador pueda eliminar este perfil
+    SecurityUtils.requireAdminOrOwner(id);
 
     Usuario usuario = repository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(
@@ -158,10 +171,12 @@ public class UsuarioService {
       usuario.setNombre(input.nombre().trim());
       usuario.setApellido(input.apellido().trim());
       usuario.setCorreo(correoNormalizado);
-      // usuario.setContrasena(passwordEncoder.encode(input.contrasena()));
-      usuario.setContrasena(input.contrasena());
+      // se activo el cifrado de contrasenas con bcrypt para proteger las credenciales en la base de datos
+      usuario.setContrasena(passwordEncoder.encode(input.contrasena()));
       usuario.setTelefono(input.telefono().trim());
       usuario.setDireccion(input.direccion().trim());
+      // se aseguro el rol administrador en falso porque solo debe cambiarse mediante consulta directa en mysql
+      usuario.setIsAdmin(false);
 
       Usuario guardado = repository.save(usuario);
 
