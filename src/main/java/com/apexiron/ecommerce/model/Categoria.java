@@ -5,7 +5,6 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -33,7 +32,8 @@ public class Categoria {
   private String descripcion;
 
   @JsonIgnore
-  @OneToMany(mappedBy = "categoria", cascade = CascadeType.ALL)
+  // se retiro el borrado en cascada para evitar eliminar productos de forma accidental si se borra una categoria desde el repositorio
+  @OneToMany(mappedBy = "categoria")
   private List<Producto> productos = new ArrayList<>();
   
   public Categoria() {
