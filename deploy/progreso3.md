@@ -13,10 +13,10 @@ Aquí se resume el progreso actual del backend comparándolo con lo que teníamo
 | **Categoría** | Listo | Listo (`findByCategoria`) | Listo | Listo (`@Transactional`) | Listo (6 endpoints) | Listo (5 suites) | **Completo e integrado** (ramas de César y Alann unificadas con ajustes y pruebas) |
 | **Usuario** | Listo | Listo (`existsByCorreoIgnoreCase`) | Listo (`Request`, `Update`, `Response`) | Listo (`@Transactional`) | Listo (5 endpoints CRUD) | Listo (5 suites) | **Completo e integrado** (`feat/usuarios-endpoints` integrada con ajustes y pruebas; pendiente BCrypt con Seguridad) |
 | **Autenticación / Seguridad (JWT + BCrypt)** | — | — | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
-| **CORS, Manejo global de errores y Health** | — | — | — | — | Pendiente | Pendiente | Pendiente |
-| **Despliegue CI/CD y Schema SQL** | — | — | — | — | — | — | Base lista (`schema.sql` alineado y `apexiron_db` confirmada; agregar vars de JWT/CORS cuando existan) |
+| **CORS, Manejo global de errores y Health** | — | — | Listo (`ApiErrorResponse`) | — | Listo (`GET /api/health` + `CorsConfig` + `GlobalExceptionHandler`) | Listo (3 suites) | **Completo e integrado** (`CORS_ALLOWED_ORIGINS`, errores JSON estandarizados y `/api/health`) |
+| **Despliegue CI/CD y Schema SQL** | — | — | — | — | — | — | Base lista (`schema.sql` alineado, `apexiron_db` y `CORS_ALLOWED_ORIGINS` listos; agregar vars de JWT cuando exista Seguridad) |
 
-Ahorita ya tenemos **170 pruebas pasando** (28 suites: subimos de 148 a 170 al agregar **21 pruebas nuevas** de Usuarios y **1 prueba de integración end-to-end** del flujo completo de compra, junto con Pedido, DetallePedido, Producto, Categoría y relaciones JPA entre las 5 entidades).
+Ahorita ya tenemos **178 pruebas pasando** (31 suites: subimos de 170 a 178 al agregar **8 pruebas nuevas** de `CorsConfig`, `GlobalExceptionHandler` y `HealthController`, junto con los 5 módulos core y la prueba integral de compra).
 
 
 ## Contraste de avances por módulo frente al progreso2.md anterior
@@ -97,11 +97,11 @@ En `build.gradle`, seguimos teniendo comentadas las dependencias de `spring-boot
 - [ ] Agregar las variables `JWT_SECRET` y `JWT_EXPIRATION_MS` en `application.properties`, `application-prod.properties` y `.github/workflows/deploy-master.yml`.
 
 
-### 6. CORS, Manejo global de errores y Chequeo de salud Pendiente
-Para conectar sin fricción con el frontend y monitorear el servidor **nos falta**:
-- [ ] **Configurar CORS** (`CORS_ALLOWED_ORIGINS`).
-- [ ] **Manejo global de excepciones** (`GlobalExceptionHandler` + `ApiErrorResponse`) para estandarizar respuestas `400` (incluyendo errores de `@Valid`), `401`, `403`, `404`, `405`, `409`.
-- [ ] **Endpoint de salud** (`GET /api/health` en `HealthController`).
+### 6. CORS, Manejo global de errores y Chequeo de salud Ya quedó completo
+- [x] **CORS configurado (`CorsConfig`)**: orígenes configurables vía `app.cors.allowed-origins` / `CORS_ALLOWED_ORIGINS` en `application.properties`, `application-prod.properties` y `.github/workflows/deploy-master.yml`, exponiendo también `CorsConfigurationSource` para reutilizarlo al activar Spring Security.
+- [x] **Manejo global de excepciones (`GlobalExceptionHandler` + `ApiErrorResponse`)**: respuestas JSON uniformes para `400` (incluyendo detalle por campo en `@Valid`, JSON mal formado, parámetros faltantes y tipos inválidos), `404`, `405`, `409` y `500` seguro sin exponer trazas internas.
+- [x] **Endpoint de salud (`GET /api/health` en `HealthController`)**: devuelve `200 OK` con `status: "UP"`, servicio y `timestamp`.
+- [x] **Pruebas agregadas**: `CorsConfigTest`, `GlobalExceptionHandlerTest` y `HealthControllerTest` (8 pruebas nuevas pasando).
 
 
 ### 7. Pruebas de integración, validación con Frontend y despliegue final — En progreso
@@ -114,7 +114,6 @@ Para conectar sin fricción con el frontend y monitorear el servidor **nos falta
 
 ## Orden sugerido para continuar como equipo
 
-1. **Limpiar ramas ya integradas/obsoletas** (`feature/detalle-pedido`, `feature/producto`, `feature/producto-api`, `feature/categoria-dto-servicio`, `feature/categoria-producto` y `feat/usuarios-endpoints` tras el PR).
-2. **Integrar CORS, manejo global de errores y `/api/health`** para desbloquear pruebas reales con el frontend.
-3. **Activar Seguridad (BCrypt + JWT + roles `isAdmin`)** y los endpoints de `/api/auth`.
-4. **Correr pruebas de integración de seguridad** y actualizar el workflow de despliegue con las variables finales antes de pasar a `master`.
+1. **Limpiar ramas ya integradas/obsoletas** (`feature/detalle-pedido`, `feature/producto`, `feature/producto-api`, `feature/categoria-dto-servicio`, `feature/categoria-producto` y `feat/usuarios-endpoints`).
+2. **Activar Seguridad (BCrypt + JWT + roles `isAdmin`)** y los endpoints de `/api/auth` (`isAdmin` únicamente modificable por SQL directo en MySQL, nunca vía endpoint).
+3. **Correr pruebas de integración de seguridad** y actualizar el workflow de despliegue con `JWT_SECRET` y `JWT_EXPIRATION_MS` antes de pasar a `master`.
