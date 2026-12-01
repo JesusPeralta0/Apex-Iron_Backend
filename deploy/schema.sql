@@ -9,7 +9,7 @@
 -- mysql -u <usuario> -p <nombre_bd> < deploy/schema.sql
 
 -- Se creó tabla y se asignó el tipo de codificación utf8 porque usamos la letra 'ñ' en contraseña
---   CREATE DATABASE IF NOT EXISTS apexiron
+--   CREATE DATABASE IF NOT EXISTS apexiron_db
 --     CHARACTER SET utf8mb4
 --     COLLATE utf8mb4_unicode_ci;
 
