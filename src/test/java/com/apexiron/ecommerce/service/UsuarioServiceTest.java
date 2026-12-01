@@ -22,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.apexiron.ecommerce.dto.UsuarioRequestDTO;
@@ -39,6 +40,9 @@ class UsuarioServiceTest {
 
   @Mock
   private PedidoRepository pedidoRepository;
+
+  @Mock
+  private PasswordEncoder passwordEncoder;
 
   @InjectMocks
   private UsuarioService usuarioService;
@@ -93,6 +97,7 @@ class UsuarioServiceTest {
         "  Av. Reforma 100 ");
 
     when(usuarioRepository.existsByCorreoIgnoreCase("carlos@apexiron.com")).thenReturn(false);
+    when(passwordEncoder.encode("ApexIron2026!")).thenReturn("$2a$10$hashDePrueba");
     when(usuarioRepository.save(any(Usuario.class))).thenAnswer(invocation -> {
       Usuario u = invocation.getArgument(0);
       asignarId(u, 10);
@@ -106,8 +111,10 @@ class UsuarioServiceTest {
     assertEquals("Carlos", captor.getValue().getNombre());
     assertEquals("Estrada", captor.getValue().getApellido());
     assertEquals("carlos@apexiron.com", captor.getValue().getCorreo());
+    assertEquals("$2a$10$hashDePrueba", captor.getValue().getContrasena());
     assertEquals("5512345678", captor.getValue().getTelefono());
     assertEquals("Av. Reforma 100", captor.getValue().getDireccion());
+    assertFalse(captor.getValue().getIsAdmin());
 
     assertEquals(10, creado.id());
     assertEquals("carlos@apexiron.com", creado.correo());
@@ -132,6 +139,7 @@ class UsuarioServiceTest {
     verify(usuarioRepository, never()).save(any());
 
     when(usuarioRepository.existsByCorreoIgnoreCase("carlos@apexiron.com")).thenReturn(false);
+    when(passwordEncoder.encode("ApexIron2026!")).thenReturn("$2a$10$hashDePrueba");
     when(usuarioRepository.save(any(Usuario.class))).thenThrow(new DataIntegrityViolationException("unique"));
 
     ResponseStatusException exIntegridad = assertThrows(
@@ -171,11 +179,12 @@ class UsuarioServiceTest {
 
     when(usuarioRepository.findById(1)).thenReturn(Optional.of(existente));
     when(usuarioRepository.existsByCorreoIgnoreCase("nuevo@apexiron.com")).thenReturn(false);
+    when(passwordEncoder.encode("NuevaClave2026!")).thenReturn("$2a$10$nuevoHash");
     when(usuarioRepository.save(existente)).thenReturn(existente);
 
     UsuarioResponseDTO actualizado = usuarioService.updateUsuario(1, conNuevaClave);
     assertEquals("nuevo@apexiron.com", actualizado.correo());
-    assertEquals("NuevaClave2026!", existente.getContrasena());
+    assertEquals("$2a$10$nuevoHash", existente.getContrasena());
 
     UsuarioUpdateRequestDTO correoOcupado = new UsuarioUpdateRequestDTO(
         "Carlos", "Estrada", "ocupado@apexiron.com", "", "5599887766", "Dir 1");

@@ -76,8 +76,9 @@ jobs:
           DB_URL: ${{ secrets.DB_URL }}
           DB_USERNAME: ${{ secrets.DB_USERNAME }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
         run: |
-          for var in SSH_HOST SSH_USER SSH_PRIVATE_KEY DB_URL DB_USERNAME DB_PASSWORD; do
+          for var in SSH_HOST SSH_USER SSH_PRIVATE_KEY DB_URL DB_USERNAME DB_PASSWORD JWT_SECRET; do
             if [ -z "${!var}" ]; then
               echo "Error: falta configurar el secret '$var' en GitHub Actions."
               exit 1
@@ -92,6 +93,8 @@ jobs:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DDL_AUTO: ${{ secrets.SPRING_JPA_HIBERNATE_DDL_AUTO }}
           CORS_ALLOWED_ORIGINS: ${{ secrets.CORS_ALLOWED_ORIGINS }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          JWT_EXPIRATION_MS: ${{ secrets.JWT_EXPIRATION_MS }}
         run: |
           python3 - <<'EOF'
           import os
@@ -108,6 +111,8 @@ jobs:
               ("SPRING_DATASOURCE_PASSWORD", os.environ["DB_PASSWORD"]),
               ("SPRING_JPA_HIBERNATE_DDL_AUTO", os.environ.get("DDL_AUTO") or "validate"),
               ("CORS_ALLOWED_ORIGINS", os.environ.get("CORS_ALLOWED_ORIGINS") or ""),
+              ("JWT_SECRET", os.environ["JWT_SECRET"]),
+              ("JWT_EXPIRATION_MS", os.environ.get("JWT_EXPIRATION_MS") or "86400000"),
           ]
 
           with open("deploy-artifact/backend.env", "w", encoding="utf-8") as f:

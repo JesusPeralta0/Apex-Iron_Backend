@@ -17,6 +17,7 @@ import com.apexiron.ecommerce.model.Producto;
 import com.apexiron.ecommerce.repository.DetallePedidoRepository;
 import com.apexiron.ecommerce.repository.PedidoRepository;
 import com.apexiron.ecommerce.repository.ProductoRepository;
+import com.apexiron.ecommerce.security.SecurityUtils;
 
 @Service
 // puse transactional a nivel de clase para asegurar que los cambios en detalle y stock se guarden juntos o se reviertan si falla algo
@@ -52,6 +53,8 @@ public class DetallePedidoServiceImpl implements DetallePedidoService {
         // cambie runtimeexception por responsestatusexception para devolver 404 cuando el detalle no existe en vez de 500
         DetallePedido d = repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Detalle no encontrado: " + id));
+        // se valido que el detalle pertenezca al usuario autenticado o que sea un administrador quien consulta
+        validarPropietarioDePedido(d.getPedido());
         return toDTO(d);
     }
 
@@ -60,6 +63,13 @@ public class DetallePedidoServiceImpl implements DetallePedidoService {
     public List<DetallePedidoResponseDTO> listarPorPedido(Integer idPedido) {
         // agregue validacion del id de pedido para rechazar valores nulos o no positivos con codigo 400
         validarId(idPedido, "El id del pedido es obligatorio y debe ser mayor a cero");
+        // se verifico la propiedad del pedido cuando hay sesion activa para evitar que un usuario consulte detalles ajenos
+        if (SecurityUtils.getCurrentUser().isPresent()) {
+            Pedido pedido = pedidoRepository.findById(idPedido)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "Pedido no encontrado: " + idPedido));
+            validarPropietarioDePedido(pedido);
+        }
         return repository.findByPedidoIdPedido(idPedido).stream().map(this::toDTO).toList();
     }
 
@@ -85,6 +95,8 @@ public class DetallePedidoServiceImpl implements DetallePedidoService {
         Pedido pedido = pedidoRepository.findById(request.getIdPedido())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Pedido no encontrado: " + request.getIdPedido()));
+        // se valido que un usuario normal solo agregue detalles a sus propios pedidos
+        validarPropietarioDePedido(pedido);
 
         // verifique que el producto exista para poder leer su precio actual y controlar su inventario
         Producto producto = productoRepository.findById(request.getIdProducto())
@@ -132,6 +144,8 @@ public class DetallePedidoServiceImpl implements DetallePedidoService {
         DetallePedido detalle = repository.findById(idDetalle)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Detalle no encontrado: " + idDetalle));
+        // se valido que solo el propietario del pedido o un administrador pueda modificar la cantidad
+        validarPropietarioDePedido(detalle.getPedido());
 
         Producto producto = detalle.getProducto();
         if (producto == null) {
@@ -185,6 +199,8 @@ public class DetallePedidoServiceImpl implements DetallePedidoService {
         DetallePedido detalle = repository.findById(idDetalle)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Detalle no encontrado: " + idDetalle));
+        // se valido que solo el propietario del pedido o un administrador pueda eliminar el detalle
+        validarPropietarioDePedido(detalle.getPedido());
 
         // regrese al inventario las unidades del detalle eliminado para no perder stock disponible
         Producto producto = detalle.getProducto();
@@ -202,6 +218,14 @@ public class DetallePedidoServiceImpl implements DetallePedidoService {
         if (id == null || id <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, mensaje);
         }
+    }
+
+    // se agrego este metodo auxiliar para verificar la propiedad del pedido asociado al detalle
+    private void validarPropietarioDePedido(Pedido pedido) {
+        Integer propietarioId = (pedido != null && pedido.getUsuario() != null)
+                ? pedido.getUsuario().getId()
+                : null;
+        SecurityUtils.requireAdminOrOwner(propietarioId);
     }
 
     // cree esta validacion auxiliar para asegurar que toda cantidad solicitada sea positiva

@@ -14,6 +14,7 @@ import com.apexiron.ecommerce.model.Pedido;
 import com.apexiron.ecommerce.model.Usuario;
 import com.apexiron.ecommerce.repository.DetallePedidoRepository;
 import com.apexiron.ecommerce.repository.PedidoRepository;
+import com.apexiron.ecommerce.security.SecurityUtils;
 
 import jakarta.persistence.EntityManager;
 
@@ -50,6 +51,9 @@ public class PedidoServiceImpl implements PedidoService {
   @Transactional(readOnly = true)
   public PedidoResponseDTO obtenerPorId(Integer idPedido) {
     Pedido pedido = buscarPedidoExistente(idPedido);
+    // se valido la propiedad del pedido para evitar que un cliente consulte pedidos de otro usuario
+    Integer propietarioId = pedido.getUsuario() != null ? pedido.getUsuario().getId() : null;
+    SecurityUtils.requireAdminOrOwner(propietarioId);
     return convertirADto(pedido);
   }
 
@@ -60,6 +64,8 @@ public class PedidoServiceImpl implements PedidoService {
     if (usuarioId == null || usuarioId <= 0) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El id de usuario es obligatorio y debe ser mayor a cero");
     }
+    // se valido la propiedad del listado para que un usuario normal solo consulte sus propios pedidos
+    SecurityUtils.requireAdminOrOwner(usuarioId);
     return pedidoRepository.findByUsuario_Id(usuarioId)
         .stream()
         .map(this::convertirADto)
@@ -91,6 +97,8 @@ public class PedidoServiceImpl implements PedidoService {
   @Override
   public PedidoResponseDTO crear(PedidoRequestDTO request) {
     validarSolicitud(request);
+    // se valido que un usuario normal solo pueda crear pedidos asignados a su propia cuenta
+    SecurityUtils.requireAdminOrOwner(request.getUsuarioId());
 
     Usuario usuario = buscarUsuarioExistente(request.getUsuarioId());
     LocalDate fecha = request.getFechaPedido() != null ? request.getFechaPedido() : LocalDate.now();

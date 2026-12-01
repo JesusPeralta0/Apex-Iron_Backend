@@ -19,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
@@ -34,7 +35,7 @@ class GlobalExceptionHandlerTest {
   @Test
   @DisplayName("Validacion @Valid fallida devuelve 400 con estructura ApiErrorResponse y detalle por campo")
   void validacionFallidaDevuelve400ConCampos() throws Exception {
-    mockMvc.perform(post("/api/usuarios")
+    mockMvc.perform(post("/api/auth/register")
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {
@@ -49,7 +50,7 @@ class GlobalExceptionHandlerTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value(400))
         .andExpect(jsonPath("$.error").value("Bad Request"))
-        .andExpect(jsonPath("$.path").value("/api/usuarios"))
+        .andExpect(jsonPath("$.path").value("/api/auth/register"))
         .andExpect(jsonPath("$.timestamp").isNotEmpty())
         .andExpect(jsonPath("$.errors.nombre").isNotEmpty())
         .andExpect(jsonPath("$.errors.correo").isNotEmpty())
@@ -60,16 +61,17 @@ class GlobalExceptionHandlerTest {
   @Test
   @DisplayName("JSON mal formado devuelve 400 con mensaje claro")
   void jsonMalFormadoDevuelve400() throws Exception {
-    mockMvc.perform(post("/api/usuarios")
+    mockMvc.perform(post("/api/auth/register")
             .contentType(MediaType.APPLICATION_JSON)
             .content("{ json roto"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value(400))
         .andExpect(jsonPath("$.message").value("El cuerpo de la petición JSON es inválido o está mal formado."))
-        .andExpect(jsonPath("$.path").value("/api/usuarios"));
+        .andExpect(jsonPath("$.path").value("/api/auth/register"));
   }
 
   @Test
+  @WithMockUser(roles = "ADMIN")
   @DisplayName("Parametro de ruta con tipo invalido y parametro obligatorio faltante devuelven 400")
   void tipoInvalidoYParametroFaltanteDevuelven400() throws Exception {
     mockMvc.perform(get("/api/productos/abc"))
@@ -84,6 +86,7 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
+  @WithMockUser(roles = "ADMIN")
   @DisplayName("Recurso no encontrado devuelve 404 y metodo no permitido devuelve 405")
   void recursoInexistente404YMetodoNoPermitido405() throws Exception {
     mockMvc.perform(get("/api/usuarios/999999"))
