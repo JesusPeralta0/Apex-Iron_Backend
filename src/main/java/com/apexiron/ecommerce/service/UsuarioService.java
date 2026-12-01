@@ -14,16 +14,21 @@ import com.apexiron.ecommerce.dto.UsuarioRequestDTO;
 import com.apexiron.ecommerce.dto.UsuarioResponseDTO;
 import com.apexiron.ecommerce.model.Usuario;
 import com.apexiron.ecommerce.repository.UsuarioRepository;
+import com.apexiron.ecommerce.repository.PedidoRepository;
 
 import jakarta.validation.Valid;
 
 @Service
 public class UsuarioService {
   private final UsuarioRepository repository;
+  private final PedidoRepository pedidoRepository;
 
   @Autowired
-  public UsuarioService(UsuarioRepository repository) {
+  public UsuarioService(
+          UsuarioRepository repository,
+          PedidoRepository pedidoRepository) {
     this.repository = repository;
+    this.pedidoRepository = pedidoRepository;
   }
 
   public List<UsuarioResponseDTO> getUsuarios() {
@@ -44,19 +49,72 @@ public class UsuarioService {
 
   public UsuarioResponseDTO getUsuarioById(Integer id) {
     Usuario usuario = repository.findById(id)
-        .orElseThrow(() -> new ResponseStatusException(
-            HttpStatus.NOT_FOUND,
-            "Usuario no encontrado."));
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado."));
 
     return new UsuarioResponseDTO(
-        usuario.getId(),
-        usuario.getNombre(),
-        usuario.getApellido(),
-        usuario.getCorreo(),
-        usuario.getTelefono(),
-        usuario.getDireccion(),
-        usuario.getIsAdmin());
+            usuario.getId(),
+            usuario.getNombre(),
+            usuario.getApellido(),
+            usuario.getCorreo(),
+            usuario.getTelefono(),
+            usuario.getDireccion(),
+            usuario.getIsAdmin());
   }
+
+  public UsuarioResponseDTO updateUsuario(Integer id, UsuarioRequestDTO input) {
+
+    Usuario usuario = repository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado."));
+
+    String correo = input.correo().trim().toLowerCase();
+
+    if (!usuario.getCorreo().equals(correo)
+            && repository.existsByCorreo(correo)) {
+      throw new ResponseStatusException(
+              HttpStatus.CONFLICT,
+              "El correo ya está registrado.");
+    }
+
+    usuario.setNombre(input.nombre().trim());
+    usuario.setApellido(input.apellido().trim());
+    usuario.setCorreo(correo);
+    usuario.setContrasena(input.contrasena());
+    usuario.setTelefono(input.telefono());
+    usuario.setDireccion(input.direccion().trim());
+
+    Usuario actualizado = repository.save(usuario);
+
+    return new UsuarioResponseDTO(
+            actualizado.getId(),
+            actualizado.getNombre(),
+            actualizado.getApellido(),
+            actualizado.getCorreo(),
+            actualizado.getTelefono(),
+            actualizado.getDireccion(),
+            actualizado.getIsAdmin());
+  }
+
+  public void deleteUsuario(Integer id) {
+
+    Usuario usuario = repository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado."));
+
+    if (!pedidoRepository.findByUsuario_Id(id).isEmpty()) {
+      throw new ResponseStatusException(
+              HttpStatus.CONFLICT,
+              "No se puede eliminar el usuario porque tiene pedidos asociados.");
+    }
+
+    repository.delete(usuario);
+  }
+
+
 
   /**
    * Registra un nuevo usuario en el sistema.

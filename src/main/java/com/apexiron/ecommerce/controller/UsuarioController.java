@@ -20,7 +20,10 @@ import jakarta.validation.Valid;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.PutMapping;
+import com.apexiron.ecommerce.dto.UsuarioRequestDTO;
+import org.springframework.web.bind.annotation.DeleteMapping;
 /**
  * Controlador REST encargado de gestionar las operaciones
  * relacionadas con los usuarios del sistema.
@@ -32,7 +35,7 @@ import org.springframework.web.bind.annotation.RequestBody;
  * {@code /api/usuarios}.
  */
 @RestController
-@RequestMapping(path = "/api/usuarios/")
+@RequestMapping(path = "/api/usuarios")
 public class UsuarioController {
 
   private final UsuarioService service;
@@ -72,6 +75,21 @@ public class UsuarioController {
     UsuarioResponseDTO usuario = service.getUsuarioById(id);
 
     return ResponseEntity.ok(usuario);
+  }
+
+  @PutMapping("{id}")
+  public ResponseEntity<UsuarioResponseDTO> updateUsuario(
+          @PathVariable Integer id,
+          @Valid @RequestBody UsuarioRequestDTO usuario) {
+
+    UsuarioResponseDTO updated = service.updateUsuario(id, usuario);
+    return ResponseEntity.ok(updated);
+  }
+
+  @DeleteMapping("{id}")
+  public ResponseEntity<Void> deleteUsuario(@PathVariable Integer id) {
+    service.deleteUsuario(id);
+    return ResponseEntity.noContent().build();
   }
 
   /**

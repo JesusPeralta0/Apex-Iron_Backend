@@ -139,7 +139,6 @@ public class Usuario {
     return "Usuario [getId()=" + getId()
         + ", getNombre()=" + getNombre()
         + ", getApellido()=" + getApellido()
-        + ", getContrasena()=" + getContrasena()
         + ", getTelefono()=" + getTelefono()
         + ", getDireccion()=" + getDireccion()
         + ", getIsAdmin()=" + getIsAdmin() + "]";
