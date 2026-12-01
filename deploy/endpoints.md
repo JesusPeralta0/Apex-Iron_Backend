@@ -144,9 +144,39 @@ Ejemplo de body (`POST` / `PUT`):
 
 ---
 
+## Chequeo de salud (`/api/health`)
+
+Definido en `HealthController`. Permite verificar si la API está activa desde monitoreo o el frontend.
+
+| Método | Ruta | Descripción |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | Devuelve `200 OK` con `status: "UP"`, nombre del servicio y `timestamp`. |
+
+---
+
+## Formato estándar de errores (`GlobalExceptionHandler`)
+
+Todas las respuestas de error (`400`, `404`, `405`, `409`, `500`) se devuelven en JSON con `ApiErrorResponse`:
+
+```json
+{
+  "timestamp": "2026-12-01T19:20:00Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Error de validación en los datos enviados.",
+  "path": "/api/usuarios",
+  "errors": {
+    "correo": "Correo inválido"
+  }
+}
+```
+
+*(El objeto `errors` solo se incluye cuando existen errores de validación por campo).*
+
+---
+
 ## Módulos pendientes por definir por el equipo
 
-Los 5 módulos core (`Usuario`, `Categoria`, `Producto`, `Pedido` y `DetallePedido`) ya cuentan con sus endpoints REST y pruebas. Quedan pendientes:
+Los 5 módulos core (`Usuario`, `Categoria`, `Producto`, `Pedido` y `DetallePedido`), así como CORS, el manejo global de errores y `/api/health`, ya están implementados y probados. Queda pendiente:
 
-- **Autenticación / Seguridad (JWT + BCrypt)**: pendiente definir por el equipo (`spring-boot-starter-security` y `jjwt` permanecen comentados en `build.gradle`).
-- **CORS, manejo global de errores y `/api/health`**: pendientes por implementar.
+- **Autenticación / Seguridad (JWT + BCrypt)**: activar `spring-boot-starter-security` y `jjwt`, encriptar contraseñas, implementar `/api/auth/register`, `/api/auth/login` y `/api/auth/me`, y proteger rutas por rol (`isAdmin` únicamente modificable vía SQL directo en MySQL, nunca por endpoint).
