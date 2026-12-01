@@ -95,10 +95,33 @@ Ejemplo de body (`POST` / `PUT`):
 
 ---
 
+## Categorías (`/api/categorias`)
+
+Definidos en `CategoriaController`.
+
+| Método | Ruta | Descripción |
+| :--- | :--- | :--- |
+| `GET` | `/api/categorias` | Lista todas las categorías registradas. |
+| `GET` | `/api/categorias/{idCategoria}` | Obtiene una categoría por su ID (`404 Not Found` si no existe). |
+| `GET` | `/api/categorias/tipo/{categoria}` | Filtra categorías por su grupo/tipo (`categoria`). |
+| `POST` | `/api/categorias` | Crea una nueva categoría validando campos obligatorios y longitudes máximas (`80` y `45`). |
+| `PUT` | `/api/categorias/{idCategoria}` | Actualiza los datos de una categoría existente. |
+| `DELETE` | `/api/categorias/{idCategoria}` | Elimina una categoría (`409 Conflict` si tiene productos asociados). |
+
+Ejemplo de body (`POST` / `PUT`):
+```json
+{
+  "categoria": "Equipamiento",
+  "nombre": "Pesas",
+  "descripcion": "Mancuernas, discos y barras olímpicas"
+}
+```
+
+---
+
 ## Módulos pendientes por definir por el equipo
 
 Las entidades y repositorios base ya se encuentran integrados, pero sus servicios, DTOs y endpoints REST quedan pendientes de definir por los responsables correspondientes:
 
-- **Categorías**: pendiente unificar servicio, DTOs y endpoints REST (`Categoria` y `CategoriaRepository` integrados).
 - **Autenticación / Seguridad (JWT)**: pendiente definir por el equipo (`spring-boot-starter-security` y `jjwt` permanecen comentados en `build.gradle`).
 - **Endpoints adicionales de Usuarios (`PUT`, `DELETE`, DTOs, etc.)**: pendientes por integrar/corregir desde `feat/usuarios-endpoints`.
