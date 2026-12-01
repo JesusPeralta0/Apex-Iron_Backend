@@ -56,8 +56,9 @@ public class PedidoServiceImpl implements PedidoService {
   @Override
   @Transactional(readOnly = true)
   public List<PedidoResponseDTO> obtenerPorUsuario(Integer usuarioId) {
-    if (usuarioId == null) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El id de usuario es obligatorio");
+    // se agrego la validacion de identificadores menores o iguales a cero para mantener consistencia con los demas servicios del proyecto
+    if (usuarioId == null || usuarioId <= 0) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El id de usuario es obligatorio y debe ser mayor a cero");
     }
     return pedidoRepository.findByUsuario_Id(usuarioId)
         .stream()
@@ -143,8 +144,9 @@ public class PedidoServiceImpl implements PedidoService {
     if (request == null) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Los datos del pedido son obligatorios");
     }
-    if (request.getUsuarioId() == null) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El id de usuario es obligatorio");
+    // se agrego la validacion de identificadores menores o iguales a cero para mantener consistencia con los demas servicios del proyecto
+    if (request.getUsuarioId() == null || request.getUsuarioId() <= 0) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El id de usuario es obligatorio y debe ser mayor a cero");
     }
   }
 
@@ -162,8 +164,9 @@ public class PedidoServiceImpl implements PedidoService {
 
   // busca el pedido en base de datos o lanza error si no existe
   private Pedido buscarPedidoExistente(Integer idPedido) {
-    if (idPedido == null) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El id del pedido es obligatorio");
+    // se agrego la validacion de identificadores menores o iguales a cero para mantener consistencia con los demas servicios del proyecto
+    if (idPedido == null || idPedido <= 0) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El id del pedido es obligatorio y debe ser mayor a cero");
     }
     return pedidoRepository.findById(idPedido)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado"));

@@ -1,6 +1,6 @@
 # Qué llevamos y qué nos falta
 
-Aquí se resume el progreso actual del backend comparándolo con lo que teníamos pendiente en `progreso2.md`. Se muestra tanto lo que **ya quedó integrado y probado** (incluyendo el cierre e integración de **Productos**) como los **avances que ya subimos en las demás ramas** (con los ajustes concretos para poder integrarlas sin romper pruebas ni conflictos).
+Aquí se resume el progreso actual del backend comparándolo con lo que teníamos pendiente en `progreso2.md`. Se muestra tanto lo que **ya quedó integrado y probado** (incluyendo el cierre e integración de **Productos** y **Categorías**) como los **avances que ya subimos en las demás ramas** (con los ajustes concretos para poder integrarlas sin romper pruebas ni conflictos).
 
 
 ## Resumen
@@ -9,14 +9,14 @@ Aquí se resume el progreso actual del backend comparándolo con lo que teníamo
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Pedido** | Listo | Listo | Listo | Listo | Listo | Listo | Completo e integrado |
 | **DetallePedido** | Listo | Listo | Listo | Listo | Listo | Listo | Completo e integrado (`feature/detalle-pedido` ya se puede eliminar) |
-| **Producto** | Listo | Listo (`@EntityGraph`) | Listo | Listo (`@Transactional`) | Listo (7 endpoints) | Listo (5 suites) | **Completo e integrado** (rama `feature/producto-api` integrada con ajustes y pruebas) |
-| **Categoría** | Listo | En rama (César) | En rama (César) | En 2 ramas (conflicto) | En rama (Alann) | En rama (Alann) | Avanzado en `feature/categoria-dto-servicio` y `feature/categoria-producto` (falta unificar) |
-| **Usuario** | Listo | Listo | En rama (en revisión) | En rama (completo, con ajustes) | En rama (CRUD completo, con ajustes) | Pendiente | Muy avanzado en `feat/usuarios-endpoints` (faltan correcciones puntuales y pruebas) |
+| **Producto** | Listo | Listo (`@EntityGraph`) | Listo | Listo (`@Transactional`) | Listo (7 endpoints) | Listo (5 suites) | **Completo e integrado** (`feature/producto-api` integrada en PR #14) |
+| **Categoría** | Listo | Listo (`findByCategoria`) | Listo | Listo (`@Transactional`) | Listo (6 endpoints) | Listo (5 suites) | **Completo e integrado** (ramas de César y Alann unificadas con ajustes y pruebas) |
+| **Usuario** | Listo | Listo (`existsByCorreoIgnoreCase`) | Listo (`Request`, `Update`, `Response`) | Listo (`@Transactional`) | Listo (5 endpoints CRUD) | Listo (5 suites) | **Completo e integrado** (`feat/usuarios-endpoints` integrada con ajustes y pruebas; pendiente BCrypt con Seguridad) |
 | **Autenticación / Seguridad (JWT + BCrypt)** | — | — | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
 | **CORS, Manejo global de errores y Health** | — | — | — | — | Pendiente | Pendiente | Pendiente |
-| **Despliegue CI/CD y Schema SQL** | — | — | — | — | — | — | Base lista (alinear longitudes de `usuario` en `schema.sql` y agregar vars de JWT/CORS cuando existan) |
+| **Despliegue CI/CD y Schema SQL** | — | — | — | — | — | — | Base lista (`schema.sql` alineado y `apexiron_db` confirmada; agregar vars de JWT/CORS cuando existan) |
 
-Ahorita ya tenemos **124 pruebas pasando** (subimos de 95 a 124 al integrar **29 pruebas nuevas** del módulo de Productos junto con Pedido, DetallePedido y relaciones JPA entre las 5 entidades).
+Ahorita ya tenemos **170 pruebas pasando** (28 suites: subimos de 148 a 170 al agregar **21 pruebas nuevas** de Usuarios y **1 prueba de integración end-to-end** del flujo completo de compra, junto con Pedido, DetallePedido, Producto, Categoría y relaciones JPA entre las 5 entidades).
 
 
 ## Contraste de avances por módulo frente al progreso2.md anterior
@@ -44,33 +44,36 @@ En `progreso2.md` teníamos `feature/producto-api` pendiente de revisión, integ
 > **Limpieza de ramas:** Ya podemos eliminar las ramas obsoletas `feature/producto` (anterior a PR #8, reintroduce `detalle_id_detalle`) y `feature/detalle-pedido` (ya integrada en PR #13) para evitar confusiones.
 
 
-### 2. Módulo de Categorías (`/api/categorias`) Avanzado en dos ramas (requiere unificación)
-En `progreso2.md` solo teníamos los DTOs y el servicio en `feature/categoria-dto-servicio` (César). Desde entonces, Alann también avanzó con `CategoriaController` y `CategoriaControllerTest` en `feature/categoria-producto`, pero **ambas ramas chocan en `CategoriaService.java`** porque usan diseños distintos:
--  En `feature/categoria-dto-servicio` (César): DTOs (`CategoriaRequestDTO` y `CategoriaResponseDTO`), `findByCategoria`, interfaz `CategoriaService` y `CategoriaServiceImpl` con validaciones y `@Transactional` (alineado al estándar del proyecto).
--  En `feature/categoria-producto` (Alann): `CategoriaController` (`/api/categorias` con `GET`, `GET/{id}`, `POST`, `PUT/{id}`, `DELETE/{id}`) y 9 pruebas `@WebMvcTest` en `CategoriaControllerTest`, pero usando la entidad `Categoria` directamente sin DTOs ni validaciones.
+### 2. Módulo de Categorías (`/api/categorias`) Ya quedó completo
+En `progreso2.md` solo teníamos los DTOs y el servicio en `feature/categoria-dto-servicio` (César) y faltaba el controlador y las pruebas. Al unificar la base de César con el controlador y pruebas de Alann (`feature/categoria-producto`), **ya tenemos listo, probado y documentado**:
+-  DTOs completos (`CategoriaRequestDTO` y `CategoriaResponseDTO`) y consulta auxiliar `findByCategoria` en `CategoriaRepository`.
+-  Capa de servicio (`CategoriaService` y `CategoriaServiceImpl`) con `@Transactional` (`readOnly = true` en lecturas) y validaciones completas:
+  - Campos obligatorios con `.trim()`, límites exactos de la tabla (`categoria` máx. 80, `nombre` máx. 45) y rechazo de `idCategoria <= 0` (`400 Bad Request`).
+  - Borrado protegido (`409 Conflict`) validando con `productoRepository.existsByCategoria_IdCategoria(idCategoria)` para no cargar toda la lista `LAZY` de productos en memoria.
+-  `CategoriaController` adaptado a DTOs con los 6 endpoints REST y nombres explícitos en `@PathVariable`:
+  - `GET /api/categorias`
+  - `GET /api/categorias/{idCategoria}`
+  - `GET /api/categorias/tipo/{categoria}`
+  - `POST /api/categorias`
+  - `PUT /api/categorias/{idCategoria}`
+  - `DELETE /api/categorias/{idCategoria}`
+-  Se conservaron intactos `build.gradle` (manteniendo H2 para pruebas/CI) y `application.properties`.
+-  Pruebas unitarias y de repositorio (5 clases, 24 pruebas nuevas pasando — incluyendo las pruebas de controlador de Alann adaptadas a DTOs) y documentación actualizada en `deploy/endpoints.md`.
 
-**Qué nos falta / debemos corregir en este módulo antes de integrar:**
-- [ ] Unificar el módulo tomando `feature/categoria-dto-servicio` (César) como base y adaptando `CategoriaController` y `CategoriaControllerTest` (Alann) para usar `CategoriaRequestDTO` / `CategoriaResponseDTO` e inyectar la interfaz `CategoriaService`.
-- [ ] **Restaurar `testRuntimeOnly 'com.h2database:h2'` en `build.gradle`** (se eliminó en `feature/categoria-producto`, lo cual rompería las pruebas y el CI).
-- [ ] Revertir el cambio accidental en `src/main/resources/application.properties`.
-- [ ] Exponer el endpoint de búsqueda por grupo/tipo de categoría (`GET /api/categorias/tipo/{categoria}` o query param) usando `obtenerPorCategoria`, y usar `@PathVariable("id")` explícito.
-- [ ] En `CategoriaServiceImpl`: validar `idCategoria <= 0` y aprovechar `productoRepository.existsByCategoria_IdCategoria(idCategoria)` (ya integrado con Productos) al eliminar.
-- [ ] Agregar `CategoriaServiceImplTest` y verificar que `./gradlew test` pase completo.
+> **Limpieza de ramas:** Una vez integrado el PR a `develop`, ya podemos eliminar `feature/categoria-dto-servicio` y `feature/categoria-producto`.
 
 ---
 
-### 3. Módulo de Usuarios (`/api/usuarios`) Muy avanzado en `feat/usuarios-endpoints` (ajustes puntuales)
-Respecto a `progreso2.md`, Raúl y Yessica **ya avanzaron bastante** en `feat/usuarios-endpoints`:
--  `GET /api/usuarios`, `GET /api/usuarios/{id}` y `POST /api/usuarios` ya usan `UsuarioRequestDTO` y `UsuarioResponseDTO` (sin exponer la contraseña en respuestas ni en `toString()`).
--  Ya se agregaron los endpoints faltantes del CRUD: `PUT /api/usuarios/{id}` y `DELETE /api/usuarios/{id}` (con validación `409 Conflict` si el usuario tiene pedidos asociados).
+### 3. Módulo de Usuarios (`/api/usuarios`) Ya quedó completo
+Respecto a `progreso2.md`, con el trabajo de Raúl y Yessica en `feat/usuarios-endpoints` y las correcciones aplicadas al integrarlo, **ya tenemos listo, probado y documentado**:
+-  `GET /api/usuarios`, `GET /api/usuarios/{id}`, `POST /api/usuarios`, `PUT /api/usuarios/{id}` y `DELETE /api/usuarios/{id}` con nombres explícitos en `@PathVariable("id")`, rutas normalizadas (`"/{id}"`) y sin imports duplicados ni `try/catch` redundante.
+-  DTOs completos: `UsuarioRequestDTO` (con `@Pattern` actualizado para permitir caracteres especiales sin espacios y mensaje en español), `UsuarioUpdateRequestDTO` (permite editar perfil con `contrasena` opcional) y `UsuarioResponseDTO` (sin exponer la contraseña).
+-  `UsuarioRepository` actualizado con `existsByCorreoIgnoreCase` y `PedidoRepository` con `existsByUsuario_Id` para evitar cargar listas en memoria al eliminar.
+-  `UsuarioService` con `@Transactional` (`readOnly = true` en lecturas), normalización de correo antes de validar duplicados, comparación `equalsIgnoreCase`, validación de IDs inválidos (`400 Bad Request`) y protección `409 Conflict` al eliminar usuarios con pedidos asociados.
+-  `deploy/schema.sql` alineado (`correo VARCHAR(100)` y `telefono VARCHAR(10)`) y base de datos `apexiron_db` confirmada en `src/main/resources/application.properties`.
+-  Pruebas unitarias, de repositorio, de controlador y de integración del flujo completo de compra (22 pruebas nuevas pasando) y documentación actualizada en `deploy/endpoints.md`.
 
-**Qué nos falta / debemos corregir en este módulo antes de integrar:**
-- [ ] **Alinear longitudes de columnas con `deploy/schema.sql`**: en `Usuario.java` se cambió `correo` a `100` y `telefono` a `10`, mientras `deploy/schema.sql` sigue en `45` (en producción corre `ddl-auto=validate` y MySQL truncaría/rechazaría correos largos).
-- [ ] **Ajustar el `@Pattern` de `contrasena` en `UsuarioRequestDTO`**: el regex actual bloquea caracteres especiales (como `!@#$._-`) y no tiene mensaje personalizado en español. También evaluar si `PUT` requiere contraseña obligatoria o conviene un DTO de actualización separado.
-- [ ] **Corregir `UsuarioService.java`**: normalizar el correo (`.trim().toLowerCase()`) *antes* de consultar `existsByCorreo(...)` en `addUsuario`, usar `equalsIgnoreCase` en `updateUsuario`, quitar `@Valid @RequestBody` de la firma del servicio y agregar `@Transactional`.
-- [ ] **Limpiar `UsuarioController.java`**: quitar imports duplicados (`UsuarioRequestDTO` y `Valid`), usar rutas con `/` inicial (`"/{id}"`) y `@PathVariable("id")`, y limpiar el `catch (DataIntegrityViolationException)` inalcanzable en `addUsuario`.
-- [ ] Revertir el cambio accidental en `src/main/resources/application.properties`.
-- [ ] Agregar `UsuarioServiceTest` y `UsuarioControllerTest`, e integrar la rama a `develop`.
+**Único pendiente del módulo (ligado a Seguridad):**
 - [ ] Encriptar contraseñas con `BCryptPasswordEncoder` cuando activemos Spring Security.
 
 ---
@@ -101,19 +104,17 @@ Para conectar sin fricción con el frontend y monitorear el servidor **nos falta
 - [ ] **Endpoint de salud** (`GET /api/health` en `HealthController`).
 
 
-### 7. Pruebas de integración, validación con Frontend y despliegue final — Pendiente
+### 7. Pruebas de integración, validación con Frontend y despliegue final — En progreso
+- [x] Agregar pruebas de integración del flujo completo de compra (`Categoría -> Producto -> Usuario -> Pedido -> DetallePedido -> control de stock -> eliminaciones`, cubierto en `FlujoCompraIntegrationTest`).
 - [ ] Confirmar con el equipo de Frontend si `Producto` y `deploy/schema.sql` necesitan columna de imagen (`imagen_url`).
-- [ ] Agregar pruebas de integración del flujo completo de compra (`Categoría -> Producto -> Usuario -> Pedido -> DetallePedido -> control de stock -> eliminaciones`).
 - [ ] Agregar pruebas de integración de autenticación, roles y permisos (`401` sin token, `403` sin rol admin, acceso propio vs ajeno).
-- [ ] Mantener actualizados `deploy/endpoints.md` y `deploy/schema.sql` conforme integremos Categorías, Usuarios y Seguridad.
+- [ ] Mantener actualizados `deploy/endpoints.md` y `deploy/schema.sql` cuando integremos Seguridad.
 - [ ] Verificar secrets en GitHub Actions y realizar el primer merge `develop -> master` para desplegar en el servidor AlmaLinux.
 
 
 ## Orden sugerido para continuar como equipo
 
-1. **Limpiar ramas obsoletas** (`feature/detalle-pedido` y `feature/producto`) y subir la integración de **Productos** a `develop`.
-2. **Unificar e integrar Categorías** (César + Alann sobre `feature/categoria-dto-servicio`, manteniendo H2 y sumando pruebas de servicio y controlador).
-3. **Corregir e integrar Usuarios** (`feat/usuarios-endpoints` con ajustes de validación, correo, `schema.sql` y pruebas unitarias).
-4. **Integrar CORS, manejo global de errores y `/api/health`** para desbloquear pruebas reales con el frontend.
-5. **Activar Seguridad (BCrypt + JWT + roles `isAdmin`)** y los endpoints de `/api/auth`.
-6. **Correr pruebas de integración completas** y actualizar el workflow de despliegue con las variables finales antes de pasar a `master`.
+1. **Limpiar ramas ya integradas/obsoletas** (`feature/detalle-pedido`, `feature/producto`, `feature/producto-api`, `feature/categoria-dto-servicio`, `feature/categoria-producto` y `feat/usuarios-endpoints` tras el PR).
+2. **Integrar CORS, manejo global de errores y `/api/health`** para desbloquear pruebas reales con el frontend.
+3. **Activar Seguridad (BCrypt + JWT + roles `isAdmin`)** y los endpoints de `/api/auth`.
+4. **Correr pruebas de integración de seguridad** y actualizar el workflow de despliegue con las variables finales antes de pasar a `master`.

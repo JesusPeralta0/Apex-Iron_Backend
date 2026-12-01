@@ -4,15 +4,40 @@
 
 ---
 
-## Usuarios (`/ecommerce/usuarios`)
+## Usuarios (`/api/usuarios`)
 
-Definidos en `UsuarioController` (PR #7 en `develop`).
+Definidos en `UsuarioController`. Las respuestas utilizan `UsuarioResponseDTO` (no exponen la contraseña).
 
 | Método | Ruta | Descripción |
 | :--- | :--- | :--- |
-| `GET` | `/ecommerce/usuarios/` | Obtiene la lista de todos los usuarios. |
-| `GET` | `/ecommerce/usuarios/{id}` | Obtiene un usuario por su ID. |
-| `POST` | `/ecommerce/usuarios/` | Registra un nuevo usuario (`isAdmin = false` por defecto). |
+| `GET` | `/api/usuarios` | Obtiene la lista de todos los usuarios. |
+| `GET` | `/api/usuarios/{id}` | Obtiene un usuario por su ID (`404 Not Found` si no existe). |
+| `POST` | `/api/usuarios` | Registra un nuevo usuario (`isAdmin = false` por defecto, correo único normalizado a minúsculas, teléfono de 10 dígitos y contraseña de al menos 8 caracteres con letras y números). |
+| `PUT` | `/api/usuarios/{id}` | Actualiza los datos de un usuario existente usando `UsuarioUpdateRequestDTO` (`contrasena` opcional; si se omite o va vacía se conserva la actual). |
+| `DELETE` | `/api/usuarios/{id}` | Elimina un usuario (`409 Conflict` si tiene pedidos asociados). |
+
+Ejemplo de body (`POST`):
+```json
+{
+  "nombre": "Carlos",
+  "apellido": "Estrada",
+  "correo": "carlos@apexiron.com",
+  "contrasena": "ApexIron2026!",
+  "telefono": "5512345678",
+  "direccion": "Av. Reforma 100"
+}
+```
+
+Ejemplo de body (`PUT`, con contraseña opcional):
+```json
+{
+  "nombre": "Carlos",
+  "apellido": "Estrada",
+  "correo": "carlos@apexiron.com",
+  "telefono": "5598765432",
+  "direccion": "Av. Insurgentes 250"
+}
+```
 
 ---
 
@@ -121,7 +146,7 @@ Ejemplo de body (`POST` / `PUT`):
 
 ## Módulos pendientes por definir por el equipo
 
-Las entidades y repositorios base ya se encuentran integrados, pero sus servicios, DTOs y endpoints REST quedan pendientes de definir por los responsables correspondientes:
+Los 5 módulos core (`Usuario`, `Categoria`, `Producto`, `Pedido` y `DetallePedido`) ya cuentan con sus endpoints REST y pruebas. Quedan pendientes:
 
-- **Autenticación / Seguridad (JWT)**: pendiente definir por el equipo (`spring-boot-starter-security` y `jjwt` permanecen comentados en `build.gradle`).
-- **Endpoints adicionales de Usuarios (`PUT`, `DELETE`, DTOs, etc.)**: pendientes por integrar/corregir desde `feat/usuarios-endpoints`.
+- **Autenticación / Seguridad (JWT + BCrypt)**: pendiente definir por el equipo (`spring-boot-starter-security` y `jjwt` permanecen comentados en `build.gradle`).
+- **CORS, manejo global de errores y `/api/health`**: pendientes por implementar.

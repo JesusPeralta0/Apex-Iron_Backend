@@ -17,9 +17,10 @@ CREATE TABLE IF NOT EXISTS usuario (
     id_usuario INT NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(45) NOT NULL,
     apellido VARCHAR(45) NOT NULL,
-    correo VARCHAR(45) NOT NULL,
+    -- se actualizaron las longitudes de correo y telefono para que coincidan con la entidad usuario y evitar rechazos en mysql
+    correo VARCHAR(100) NOT NULL,
     `contraseña` VARCHAR(255) NOT NULL,
-    telefono VARCHAR(45) NOT NULL,
+    telefono VARCHAR(10) NOT NULL,
     direccion VARCHAR(150) NOT NULL,
     is_admin BIT(1) NOT NULL DEFAULT 0,
     PRIMARY KEY (id_usuario),
