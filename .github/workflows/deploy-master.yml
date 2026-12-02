@@ -95,6 +95,9 @@ jobs:
           CORS_ALLOWED_ORIGINS: ${{ secrets.CORS_ALLOWED_ORIGINS }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           JWT_EXPIRATION_MS: ${{ secrets.JWT_EXPIRATION_MS }}
+          APP_UPLOADS_DIR: ${{ secrets.APP_UPLOADS_DIR }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
         run: |
           python3 - <<'EOF'
           import os
@@ -113,7 +116,13 @@ jobs:
               ("CORS_ALLOWED_ORIGINS", os.environ.get("CORS_ALLOWED_ORIGINS") or ""),
               ("JWT_SECRET", os.environ["JWT_SECRET"]),
               ("JWT_EXPIRATION_MS", os.environ.get("JWT_EXPIRATION_MS") or "86400000"),
+              ("APP_UPLOADS_DIR", os.environ.get("APP_UPLOADS_DIR") or "/opt/apexiron/uploads"),
+              ("RESEND_API_KEY", os.environ.get("RESEND_API_KEY") or ""),
+              ("MAIL_FROM", os.environ.get("MAIL_FROM") or "Apex-Iron <no-reply@carlosestrchz.me>"),
           ]
+
+          if not os.environ.get("RESEND_API_KEY"):
+              print("::warning::RESEND_API_KEY no esta configurado en GitHub Secrets; la recuperacion OTP solo registrara el codigo en los logs del servidor.")
 
           with open("deploy-artifact/backend.env", "w", encoding="utf-8") as f:
               for key, val in entries:
@@ -185,6 +194,14 @@ jobs:
 
           mv /tmp/apexiron-backend.env.new "$APP_DIR/backend.env"
           chmod 600 "$APP_DIR/backend.env"
+
+          UPLOADS_DIR=$(sed -n 's/^APP_UPLOADS_DIR="\(.*\)"$/\1/p' "$APP_DIR/backend.env" | head -n 1)
+          UPLOADS_DIR="${UPLOADS_DIR:-/opt/apexiron/uploads}"
+          if [ ! -d "$UPLOADS_DIR/productos" ]; then
+            sudo mkdir -p "$UPLOADS_DIR/productos"
+          fi
+          sudo chown -R "$USER:$USER" "$UPLOADS_DIR"
+          chmod 755 "$UPLOADS_DIR" "$UPLOADS_DIR/productos"
 
           sudo systemctl daemon-reload
           sudo systemctl restart "$SERVICE_NAME"
