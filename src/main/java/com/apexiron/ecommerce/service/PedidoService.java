@@ -3,6 +3,8 @@ package com.apexiron.ecommerce.service;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.apexiron.ecommerce.dto.CheckoutRequestDTO;
+import com.apexiron.ecommerce.dto.CheckoutResponseDTO;
 import com.apexiron.ecommerce.dto.PedidoRequestDTO;
 import com.apexiron.ecommerce.dto.PedidoResponseDTO;
 
@@ -20,6 +22,8 @@ public interface PedidoService {
   List<PedidoResponseDTO> obtenerPorFecha(LocalDate fechaPedido);
 
   PedidoResponseDTO crear(PedidoRequestDTO request);
+
+  CheckoutResponseDTO realizarCheckout(CheckoutRequestDTO request);
 
   PedidoResponseDTO actualizar(Integer idPedido, PedidoRequestDTO request);
 

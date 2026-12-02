@@ -125,7 +125,7 @@ class CategoriaServiceImplTest {
 
         ResponseStatusException nombreLargo = assertThrows(
                 ResponseStatusException.class,
-                () -> categoriaService.crear(new CategoriaRequestDTO("Equipamiento", "B".repeat(46), "Desc")));
+                () -> categoriaService.crear(new CategoriaRequestDTO("Equipamiento", "B".repeat(81), "Desc")));
         assertEquals(HttpStatus.BAD_REQUEST, nombreLargo.getStatusCode());
 
         ResponseStatusException descripcionVacia = assertThrows(

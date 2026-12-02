@@ -40,7 +40,7 @@ public class Usuario {
   @Column(name = "telefono", nullable = false, length = 10)
   private String telefono;
 
-  @Column(name = "direccion", nullable = false, length = 150)
+  @Column(name = "direccion", nullable = false, length = 255)
   private String direccion;
 
   @Column(name = "is_admin", nullable = false)

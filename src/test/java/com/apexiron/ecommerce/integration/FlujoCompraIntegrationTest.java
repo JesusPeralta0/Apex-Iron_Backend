@@ -2,6 +2,7 @@ package com.apexiron.ecommerce.integration;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -15,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -85,23 +87,67 @@ class FlujoCompraIntegrationTest {
         .andReturn();
     int categoriaId = extraerInt(catResult, "idCategoria");
 
-    // se creo un producto con inventario inicial para comprobar los descuentos y restauraciones de stock
+    // se subio una imagen de producto con sesion de administrador y se verifico su descarga publica
+    byte[] pngValido = new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x01, 0x02};
+    MockMultipartFile archivoImg = new MockMultipartFile("files", "frontal.png", MediaType.IMAGE_PNG_VALUE, pngValido);
+    MvcResult uploadResult = mockMvc.perform(multipart("/api/productos/imagenes")
+            .file(archivoImg)
+            .header(HttpHeaders.AUTHORIZATION, adminBearer))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.urls.length()").value(1))
+        .andReturn();
+    String imagenSubidaUrl = objectMapper.readTree(uploadResult.getResponse().getContentAsString())
+        .get("urls").get(0).asText();
+
+    mockMvc.perform(get(imagenSubidaUrl))
+        .andExpect(status().isOk());
+
+    // se creo un producto con marca, modelo, calificacion e imagenes normalizadas
     MvcResult prodResult = mockMvc.perform(post("/api/productos")
             .header(HttpHeaders.AUTHORIZATION, adminBearer)
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {
-                  "nombre": "Whey Isolate 2kg",
-                  "descripcion": "Proteina aislada sabor vainilla",
+                  "nombre": "Procesador AMD Ryzen 5 7600",
+                  "descripcion": "Procesador Zen 4 de 6 nucleos",
                   "precio": 500.00,
                   "stock": 10,
-                  "categoriaId": %d
+                  "categoriaId": %d,
+                  "marca": "AMD",
+                  "modelo": "100-100001015BOX",
+                  "calificacion": 4.8,
+                  "imagenes": ["%s", "/res/productos/ryzen-vl.png"]
                 }
-                """.formatted(categoriaId)))
+                """.formatted(categoriaId, imagenSubidaUrl)))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.stock").value(10))
+        .andExpect(jsonPath("$.marca").value("AMD"))
+        .andExpect(jsonPath("$.modelo").value("100-100001015BOX"))
+        .andExpect(jsonPath("$.categoriaGrupo").value("Suplementos"))
+        .andExpect(jsonPath("$.calificacion").value(4.8))
+        .andExpect(jsonPath("$.imagenes.length()").value(2))
+        .andExpect(jsonPath("$.imagenes[0]").value(imagenSubidaUrl))
         .andReturn();
     int productoId = extraerInt(prodResult, "idProducto");
+
+    // se verifico la busqueda por marca y modelo mediante ?q= y ?nombre=
+    mockMvc.perform(get("/api/productos").param("q", "1015box"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(1))
+        .andExpect(jsonPath("$[0].idProducto").value(productoId));
+
+    // se reemplazo la galeria del producto desde el endpoint dedicado de imagenes
+    mockMvc.perform(put("/api/productos/" + productoId + "/imagenes")
+            .header(HttpHeaders.AUTHORIZATION, adminBearer)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {
+                  "imagenes": ["/res/productos/ryzen-vf.png", "/res/productos/ryzen-vp.png"]
+                }
+                """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.imagenes.length()").value(2))
+        .andExpect(jsonPath("$.imagenes[0]").value("/res/productos/ryzen-vf.png"));
 
     // se registro un cliente por la ruta publica de autenticacion para obtener su token jwt
     MvcResult userResult = mockMvc.perform(post("/api/auth/register")
@@ -162,7 +208,7 @@ class FlujoCompraIntegrationTest {
         .andExpect(jsonPath("$.nombre").value("Laura Actualizada"))
         .andExpect(jsonPath("$.telefono").value("5598765432"));
 
-    // se registro un pedido autenticado vinculado al cliente creado
+    // se registro un pedido autenticado vinculado al cliente creado incluyendo datos de checkout
     MvcResult pedidoResult = mockMvc.perform(post("/api/pedidos")
             .header(HttpHeaders.AUTHORIZATION, clienteBearer)
             .contentType(MediaType.APPLICATION_JSON)
@@ -170,15 +216,26 @@ class FlujoCompraIntegrationTest {
                 {
                   "fechaPedido": "2026-12-01",
                   "estado": "PENDIENTE",
-                  "usuarioId": %d
+                  "usuarioId": %d,
+                  "metodoPago": "Pago en OXXO",
+                  "nombreEnvio": "Laura Actualizada",
+                  "telefonoEnvio": "5598765432",
+                  "direccionEnvio": "Av. Reforma 999",
+                  "referenciaPago": "4829 1039 5512 88"
                 }
                 """.formatted(usuarioId)))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.usuarioId").value(usuarioId))
+        .andExpect(jsonPath("$.metodoPago").value("Pago en OXXO"))
+        .andExpect(jsonPath("$.nombreEnvio").value("Laura Actualizada"))
+        .andExpect(jsonPath("$.telefonoEnvio").value("5598765432"))
+        .andExpect(jsonPath("$.direccionEnvio").value("Av. Reforma 999"))
+        .andExpect(jsonPath("$.referenciaPago").value("4829 1039 5512 88"))
+        .andExpect(jsonPath("$.total").value(0.00))
         .andReturn();
     int pedidoId = extraerInt(pedidoResult, "idPedido");
 
-    // se agrego un detalle de pedido y se verifico el calculo del subtotal y el descuento de inventario
+    // se agrego un detalle de pedido y se verifico el calculo del subtotal, total del pedido y descuento de inventario
     MvcResult detalleResult = mockMvc.perform(post("/api/detalles-pedido")
             .header(HttpHeaders.AUTHORIZATION, clienteBearer)
             .contentType(MediaType.APPLICATION_JSON)
@@ -194,16 +251,31 @@ class FlujoCompraIntegrationTest {
         .andReturn();
     int detalleId = extraerInt(detalleResult, "idDetalle");
 
+    mockMvc.perform(get("/api/pedidos/" + pedidoId)
+            .header(HttpHeaders.AUTHORIZATION, clienteBearer))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.total").value(1500.00));
+
+    mockMvc.perform(get("/api/pedidos/usuario/" + usuarioId)
+            .header(HttpHeaders.AUTHORIZATION, clienteBearer))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].total").value(1500.00));
+
     mockMvc.perform(get("/api/productos/" + productoId))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.stock").value(7));
 
-    // se aumento la cantidad del detalle para comprobar el recalculo del subtotal y el nuevo descuento de inventario
+    // se aumento la cantidad del detalle para comprobar el recalculo del subtotal, total del pedido y nuevo descuento de inventario
     mockMvc.perform(patch("/api/detalles-pedido/" + detalleId + "/cantidad")
             .header(HttpHeaders.AUTHORIZATION, clienteBearer)
             .param("cantidad", "5"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.subtotal").value(2500.00));
+
+    mockMvc.perform(get("/api/pedidos/" + pedidoId)
+            .header(HttpHeaders.AUTHORIZATION, clienteBearer))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.total").value(2500.00));
 
     mockMvc.perform(get("/api/productos/" + productoId))
         .andExpect(status().isOk())

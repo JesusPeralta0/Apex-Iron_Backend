@@ -25,7 +25,7 @@ public class Categoria {
   @Column(name = "categoria", length = 80, nullable = false)
   private String categoria;
 
-  @Column(name = "nombre", length = 45, nullable = false)
+  @Column(name = "nombre", length = 80, nullable = false)
   private String nombre;
 
   @Column(name = "descripcion", columnDefinition = "TEXT", nullable = false)

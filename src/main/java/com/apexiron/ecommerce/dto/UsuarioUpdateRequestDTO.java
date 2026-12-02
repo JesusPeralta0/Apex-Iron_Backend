@@ -33,7 +33,7 @@ public record UsuarioUpdateRequestDTO(
   String telefono,
 
   @NotBlank(message = "La dirección es obligatoria")
-  @Size(max = 150, message = "La dirección no puede superar los 150 caracteres")
+  @Size(max = 255, message = "La dirección no puede superar los 255 caracteres")
   String direccion
 
 ) {}

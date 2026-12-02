@@ -33,6 +33,21 @@ public class Pedido {
   @JoinColumn(name = "usuario_id_usuario", nullable = false)
   private Usuario usuario;
 
+  @Column(name = "metodo_pago", length = 45, nullable = true)
+  private String metodoPago;
+
+  @Column(name = "nombre_envio", length = 100, nullable = true)
+  private String nombreEnvio;
+
+  @Column(name = "telefono_envio", length = 10, nullable = true)
+  private String telefonoEnvio;
+
+  @Column(name = "direccion_envio", length = 255, nullable = true)
+  private String direccionEnvio;
+
+  @Column(name = "referencia_pago", length = 45, nullable = true)
+  private String referenciaPago;
+
   public Pedido() {
   }
 
@@ -40,6 +55,25 @@ public class Pedido {
     this.fechaPedido = fechaPedido;
     this.estado = estado;
     this.usuario = usuario;
+  }
+
+  public Pedido(
+      LocalDate fechaPedido,
+      String estado,
+      Usuario usuario,
+      String metodoPago,
+      String nombreEnvio,
+      String telefonoEnvio,
+      String direccionEnvio,
+      String referenciaPago) {
+    this.fechaPedido = fechaPedido;
+    this.estado = estado;
+    this.usuario = usuario;
+    this.metodoPago = metodoPago;
+    this.nombreEnvio = nombreEnvio;
+    this.telefonoEnvio = telefonoEnvio;
+    this.direccionEnvio = direccionEnvio;
+    this.referenciaPago = referenciaPago;
   }
 
   public Integer getIdPedido() {
@@ -72,6 +106,46 @@ public class Pedido {
 
   public void setUsuario(Usuario usuario) {
     this.usuario = usuario;
+  }
+
+  public String getMetodoPago() {
+    return metodoPago;
+  }
+
+  public void setMetodoPago(String metodoPago) {
+    this.metodoPago = metodoPago;
+  }
+
+  public String getNombreEnvio() {
+    return nombreEnvio;
+  }
+
+  public void setNombreEnvio(String nombreEnvio) {
+    this.nombreEnvio = nombreEnvio;
+  }
+
+  public String getTelefonoEnvio() {
+    return telefonoEnvio;
+  }
+
+  public void setTelefonoEnvio(String telefonoEnvio) {
+    this.telefonoEnvio = telefonoEnvio;
+  }
+
+  public String getDireccionEnvio() {
+    return direccionEnvio;
+  }
+
+  public void setDireccionEnvio(String direccionEnvio) {
+    this.direccionEnvio = direccionEnvio;
+  }
+
+  public String getReferenciaPago() {
+    return referenciaPago;
+  }
+
+  public void setReferenciaPago(String referenciaPago) {
+    this.referenciaPago = referenciaPago;
   }
 
   @Override

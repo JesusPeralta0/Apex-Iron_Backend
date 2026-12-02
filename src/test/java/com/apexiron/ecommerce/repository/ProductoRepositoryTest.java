@@ -84,4 +84,40 @@ class ProductoRepositoryTest {
         assertEquals("Whey Protein Gold", encontrados.get(0).getNombre());
         assertEquals(suplementos.getIdCategoria(), encontrados.get(0).getCategoria().getIdCategoria());
     }
+
+    @Test
+    @DisplayName("buscarPorTexto encuentra coincidencias en nombre, marca y modelo")
+    void buscarPorTextoEnNombreMarcaYModelo() {
+        Producto ryzen = new Producto(
+                "Procesador AMD Ryzen 5 7600",
+                "6 nucleos Zen 4",
+                new BigDecimal("3999.00"),
+                18,
+                "AMD",
+                "100-100001015BOX",
+                new BigDecimal("4.8"),
+                suplementos);
+        ryzen.reemplazarImagenes(List.of("/res/productos/ryzen-vf.png", "/res/productos/ryzen-vl.png"));
+        productoRepository.saveAndFlush(ryzen);
+        entityManager.clear();
+
+        assertEquals(1, productoRepository.buscarPorTexto("ryzen").size());
+        assertEquals(1, productoRepository.buscarPorTexto("amd").size());
+        assertEquals(1, productoRepository.buscarPorTexto("1015box").size());
+
+        Producto cargado = productoRepository.findById(ryzen.getIdProducto()).orElseThrow();
+        assertEquals(
+                List.of("/res/productos/ryzen-vf.png", "/res/productos/ryzen-vl.png"),
+                cargado.obtenerUrlsImagenes());
+
+        // reemplazarImagenes elimina huerfanos y mantiene el nuevo orden
+        cargado.reemplazarImagenes(List.of("/uploads/productos/nueva1.png", "/uploads/productos/nueva2.png"));
+        productoRepository.saveAndFlush(cargado);
+        entityManager.clear();
+
+        Producto actualizado = productoRepository.findById(ryzen.getIdProducto()).orElseThrow();
+        assertEquals(
+                List.of("/uploads/productos/nueva1.png", "/uploads/productos/nueva2.png"),
+                actualizado.obtenerUrlsImagenes());
+    }
 }

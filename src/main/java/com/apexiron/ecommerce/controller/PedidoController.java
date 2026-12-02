@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.apexiron.ecommerce.dto.CheckoutRequestDTO;
+import com.apexiron.ecommerce.dto.CheckoutResponseDTO;
 import com.apexiron.ecommerce.dto.PedidoRequestDTO;
 import com.apexiron.ecommerce.dto.PedidoResponseDTO;
 import com.apexiron.ecommerce.service.PedidoService;
@@ -60,6 +62,13 @@ public class PedidoController {
     @ResponseStatus(HttpStatus.CREATED)
     public PedidoResponseDTO crear(@RequestBody PedidoRequestDTO request) {
         return pedidoService.crear(request);
+    }
+
+    // crea el pedido, registra todos sus detalles y descuenta stock en una sola transaccion atomica
+    @PostMapping("/checkout")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CheckoutResponseDTO realizarCheckout(@RequestBody CheckoutRequestDTO request) {
+        return pedidoService.realizarCheckout(request);
     }
 
     @PutMapping("/{idPedido}")

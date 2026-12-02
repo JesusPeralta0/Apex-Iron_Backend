@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -411,6 +412,64 @@ class PedidoServiceImplTest {
 
     assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
     verify(pedidoRepository, never()).delete(any());
+  }
+
+  @Test
+  @DisplayName("crear guarda los campos opcionales de checkout y rechaza telefonoEnvio invalido")
+  void crearConCamposDeCheckoutYValidaciones() {
+    PedidoRequestDTO request = new PedidoRequestDTO(
+        LocalDate.of(2026, 12, 1),
+        "PENDIENTE",
+        1,
+        "  Pago en OXXO  ",
+        "  Carlos Estrada  ",
+        "5512345678",
+        "  Av. Reforma 100, Col. Juarez  ",
+        "  4829 1039 5512 88  ");
+
+    when(entityManager.find(Usuario.class, 1)).thenReturn(usuarioUno);
+    when(pedidoRepository.save(any(Pedido.class))).thenAnswer(inv -> {
+      Pedido p = inv.getArgument(0);
+      p.setIdPedido(200);
+      return p;
+    });
+
+    PedidoResponseDTO respuesta = pedidoService.crear(request);
+
+    assertEquals(200, respuesta.getIdPedido());
+    assertEquals("Pago en OXXO", respuesta.getMetodoPago());
+    assertEquals("Carlos Estrada", respuesta.getNombreEnvio());
+    assertEquals("5512345678", respuesta.getTelefonoEnvio());
+    assertEquals("Av. Reforma 100, Col. Juarez", respuesta.getDireccionEnvio());
+    assertEquals("4829 1039 5512 88", respuesta.getReferenciaPago());
+    assertEquals(new BigDecimal("0.00"), respuesta.getTotal());
+
+    PedidoRequestDTO telInvalido = new PedidoRequestDTO(
+        LocalDate.of(2026, 12, 1), "PENDIENTE", 1, "SPEI", "Carlos", "12345", "Av. Reforma", "REF-1");
+    ResponseStatusException ex = assertThrows(
+        ResponseStatusException.class, () -> pedidoService.crear(telInvalido));
+    assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+  }
+
+  @Test
+  @DisplayName("obtenerPorId y obtenerTodos calculan el total sumando los subtotales de detalle_pedido")
+  void calculaTotalDePedidosDesdeDetalles() {
+    Pedido p1 = crearPedido(10, LocalDate.of(2026, 12, 1), "PAGADO", usuarioUno);
+    Pedido p2 = crearPedido(11, LocalDate.of(2026, 12, 1), "PENDIENTE", usuarioDos);
+
+    when(pedidoRepository.findById(10)).thenReturn(Optional.of(p1));
+    when(detallePedidoRepository.sumarSubtotalPorPedido(10)).thenReturn(new BigDecimal("1500.5"));
+
+    PedidoResponseDTO individual = pedidoService.obtenerPorId(10);
+    assertEquals(new BigDecimal("1500.50"), individual.getTotal());
+
+    when(pedidoRepository.findAll()).thenReturn(List.of(p1, p2));
+    when(detallePedidoRepository.sumarSubtotalesPorPedidos(List.of(10, 11)))
+        .thenReturn(List.<Object[]>of(new Object[] {10, new BigDecimal("1500.50")}));
+
+    List<PedidoResponseDTO> lista = pedidoService.obtenerTodos();
+    assertEquals(new BigDecimal("1500.50"), lista.get(0).getTotal());
+    assertEquals(new BigDecimal("0.00"), lista.get(1).getTotal());
   }
 
   private Pedido crearPedido(Integer id, LocalDate fecha, String estado, Usuario usuario) {

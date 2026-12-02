@@ -63,12 +63,19 @@ public class SecurityConfig {
         .authorizeHttpRequests(auth -> auth
             .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
             .requestMatchers("/api/health").permitAll()
-            .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+            .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
+            .requestMatchers(HttpMethod.POST,
+                "/api/auth/register",
+                "/api/auth/login",
+                "/api/auth/forgot-password",
+                "/api/auth/reset-password").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
 
-            // catalogo publico en lectura y administracion exclusiva para administradores
+            // catalogo publico en lectura; reseñas abiertas a clientes autenticados; administracion solo para administradores
             .requestMatchers(HttpMethod.GET, "/api/categorias", "/api/categorias/**").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/productos", "/api/productos/**").permitAll()
+            .requestMatchers(HttpMethod.POST, "/api/productos/*/resenas").authenticated()
+            .requestMatchers(HttpMethod.DELETE, "/api/productos/*/resenas/*").authenticated()
             .requestMatchers(HttpMethod.POST, "/api/categorias", "/api/categorias/**").hasRole("ADMIN")
             .requestMatchers(HttpMethod.PUT, "/api/categorias/**").hasRole("ADMIN")
             .requestMatchers(HttpMethod.DELETE, "/api/categorias/**").hasRole("ADMIN")
@@ -91,7 +98,7 @@ public class SecurityConfig {
             .requestMatchers(HttpMethod.DELETE, "/api/pedidos/**").hasRole("ADMIN")
             .requestMatchers(HttpMethod.GET, "/api/pedidos/usuario/**").authenticated()
             .requestMatchers(HttpMethod.GET, "/api/pedidos/**").authenticated()
-            .requestMatchers(HttpMethod.POST, "/api/pedidos").authenticated()
+            .requestMatchers(HttpMethod.POST, "/api/pedidos", "/api/pedidos/checkout").authenticated()
 
             // detalles de pedido con consultas globales solo para administradores
             .requestMatchers(HttpMethod.GET, "/api/detalles-pedido").hasRole("ADMIN")
