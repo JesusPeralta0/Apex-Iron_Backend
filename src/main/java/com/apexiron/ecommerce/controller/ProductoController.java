@@ -3,6 +3,7 @@ package com.apexiron.ecommerce.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,9 +15,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.apexiron.ecommerce.dto.ImagenUploadResponseDTO;
+import com.apexiron.ecommerce.dto.ProductoImagenesRequestDTO;
 import com.apexiron.ecommerce.dto.ProductoRequestDTO;
 import com.apexiron.ecommerce.dto.ProductoResponseDTO;
+import com.apexiron.ecommerce.service.ImagenStorageService;
 import com.apexiron.ecommerce.service.ProductoService;
 
 @RestController
@@ -24,17 +29,23 @@ import com.apexiron.ecommerce.service.ProductoService;
 public class ProductoController {
 
     private final ProductoService productoService;
+    private final ImagenStorageService imagenStorageService;
 
-    public ProductoController(ProductoService productoService) {
+    public ProductoController(
+            ProductoService productoService,
+            ImagenStorageService imagenStorageService) {
         this.productoService = productoService;
+        this.imagenStorageService = imagenStorageService;
     }
 
     @GetMapping
     public ResponseEntity<List<ProductoResponseDTO>> listarProductos(
             @RequestParam(name = "categoriaId", required = false) Integer categoriaId,
             @RequestParam(name = "nombre", required = false) String nombre,
+            @RequestParam(name = "q", required = false) String q,
             @RequestParam(name = "disponibles", required = false) Boolean disponibles) {
-        return ResponseEntity.ok(productoService.listarProductos(categoriaId, nombre, disponibles));
+        String filtroTexto = (q != null && !q.isBlank()) ? q : nombre;
+        return ResponseEntity.ok(productoService.listarProductos(categoriaId, filtroTexto, disponibles));
     }
 
     @GetMapping("/{idProducto}")
@@ -53,11 +64,28 @@ public class ProductoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(creado);
     }
 
+    // sube una o varias imagenes de producto al almacenamiento del servidor y devuelve sus rutas publicas
+    @PostMapping(value = "/imagenes", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ImagenUploadResponseDTO> subirImagenes(
+            @RequestParam("files") List<MultipartFile> files) {
+        List<String> urls = imagenStorageService.guardarImagenesProducto(files);
+        return ResponseEntity.status(HttpStatus.CREATED).body(new ImagenUploadResponseDTO(urls));
+    }
+
     @PutMapping("/{idProducto}")
     public ResponseEntity<ProductoResponseDTO> actualizarProducto(
             @PathVariable("idProducto") Integer idProducto,
             @RequestBody ProductoRequestDTO request) {
         return ResponseEntity.ok(productoService.actualizarProducto(idProducto, request));
+    }
+
+    // reemplaza exclusivamente las imagenes ordenadas de un producto existente
+    @PutMapping("/{idProducto}/imagenes")
+    public ResponseEntity<ProductoResponseDTO> actualizarImagenes(
+            @PathVariable("idProducto") Integer idProducto,
+            @RequestBody ProductoImagenesRequestDTO request) {
+        List<String> imagenes = request != null ? request.getImagenes() : null;
+        return ResponseEntity.ok(productoService.actualizarImagenes(idProducto, imagenes));
     }
 
     @PatchMapping("/{idProducto}/stock")

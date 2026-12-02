@@ -35,3 +35,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Imagenes subidas en local ###
+uploads/

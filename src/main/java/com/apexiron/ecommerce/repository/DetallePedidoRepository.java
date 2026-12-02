@@ -1,10 +1,14 @@
 package com.apexiron.ecommerce.repository;
 
+import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.apexiron.ecommerce.model.DetallePedido;
@@ -29,4 +33,13 @@ public interface DetallePedidoRepository extends JpaRepository<DetallePedido, In
     // agregue entitygraph en la busqueda por producto para traer las relaciones listas y no penalizar el rendimiento al convertir a dto
     @EntityGraph(attributePaths = {"pedido", "producto"})
     List<DetallePedido> findByProductoId(Integer idProducto);
+
+    // calcula el monto total de un pedido sumando los subtotales de sus detalles
+    @Query("SELECT COALESCE(SUM(d.subtotal), 0) FROM DetallePedido d WHERE d.pedido.idPedido = :idPedido")
+    BigDecimal sumarSubtotalPorPedido(@Param("idPedido") Integer idPedido);
+
+    // calcula los totales de multiples pedidos en una sola consulta para evitar consultas N+1
+    @Query("SELECT d.pedido.idPedido, COALESCE(SUM(d.subtotal), 0) "
+            + "FROM DetallePedido d WHERE d.pedido.idPedido IN :idsPedidos GROUP BY d.pedido.idPedido")
+    List<Object[]> sumarSubtotalesPorPedidos(@Param("idsPedidos") Collection<Integer> idsPedidos);
 }

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -18,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -141,6 +143,20 @@ class SecurityIntegrationTest {
                   "descripcion": "Ropa deportiva"
                 }
                 """))
+        .andExpect(status().isForbidden());
+
+    MockMultipartFile imgCliente = new MockMultipartFile(
+        "files", "foto.png", MediaType.IMAGE_PNG_VALUE,
+        new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
+    mockMvc.perform(multipart("/api/productos/imagenes")
+            .file(imgCliente)
+            .header(HttpHeaders.AUTHORIZATION, tokenA))
+        .andExpect(status().isForbidden());
+
+    mockMvc.perform(put("/api/productos/1/imagenes")
+            .header(HttpHeaders.AUTHORIZATION, tokenA)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"imagenes\":[\"/res/productos/a.png\"]}"))
         .andExpect(status().isForbidden());
 
     // se comprobo que el usuario a recibe 403 al intentar acceder o modificar el perfil del usuario b

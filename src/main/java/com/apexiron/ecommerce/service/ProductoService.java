@@ -11,5 +11,6 @@ public interface ProductoService {
     ProductoResponseDTO crearProducto(ProductoRequestDTO request);
     ProductoResponseDTO actualizarProducto(Integer idProducto, ProductoRequestDTO request);
     ProductoResponseDTO actualizarStock(Integer idProducto, Integer nuevoStock);
+    ProductoResponseDTO actualizarImagenes(Integer idProducto, List<String> imagenes);
     void eliminarProducto(Integer idProducto);
 }

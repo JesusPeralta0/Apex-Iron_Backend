@@ -19,7 +19,7 @@ import com.apexiron.ecommerce.repository.ProductoRepository;
 public class CategoriaServiceImpl implements CategoriaService {
 
     private static final int MAX_CATEGORIA_LENGTH = 80;
-    private static final int MAX_NOMBRE_LENGTH = 45;
+    private static final int MAX_NOMBRE_LENGTH = 80;
 
     private final CategoriaRepository categoriaRepository;
     private final ProductoRepository productoRepository;

@@ -17,6 +17,9 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -100,6 +103,31 @@ public class GlobalExceptionHandler {
       MissingServletRequestParameterException ex, HttpServletRequest request) {
     String message = "Falta el parámetro obligatorio '" + ex.getParameterName() + "'.";
     return buildResponse(HttpStatus.BAD_REQUEST, message, request);
+  }
+
+  @ExceptionHandler(MissingServletRequestPartException.class)
+  public ResponseEntity<ApiErrorResponse> handleMissingPart(
+      MissingServletRequestPartException ex, HttpServletRequest request) {
+    String message = "Falta el campo multipart obligatorio '" + ex.getRequestPartName() + "'.";
+    return buildResponse(HttpStatus.BAD_REQUEST, message, request);
+  }
+
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  public ResponseEntity<ApiErrorResponse> handleMaxUploadSize(
+      MaxUploadSizeExceededException ex, HttpServletRequest request) {
+    return buildResponse(
+        HttpStatus.valueOf(413),
+        "El tamaño del archivo supera el límite máximo permitido (5 MB por imagen).",
+        request);
+  }
+
+  @ExceptionHandler(MultipartException.class)
+  public ResponseEntity<ApiErrorResponse> handleMultipartError(
+      MultipartException ex, HttpServletRequest request) {
+    return buildResponse(
+        HttpStatus.BAD_REQUEST,
+        "La solicitud multipart con archivos es inválida.",
+        request);
   }
 
   @ExceptionHandler(HttpRequestMethodNotSupportedException.class)

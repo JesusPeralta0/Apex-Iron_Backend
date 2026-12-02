@@ -133,6 +133,26 @@ class PedidoTest {
     assertNotNull(joinColumn);
     assertEquals("usuario_id_usuario", joinColumn.name());
     assertFalse(joinColumn.nullable());
+
+    Column metodoPagoCol = Pedido.class.getDeclaredField("metodoPago").getAnnotation(Column.class);
+    assertEquals("metodo_pago", metodoPagoCol.name());
+    assertEquals(45, metodoPagoCol.length());
+
+    Column nombreEnvioCol = Pedido.class.getDeclaredField("nombreEnvio").getAnnotation(Column.class);
+    assertEquals("nombre_envio", nombreEnvioCol.name());
+    assertEquals(100, nombreEnvioCol.length());
+
+    Column telefonoEnvioCol = Pedido.class.getDeclaredField("telefonoEnvio").getAnnotation(Column.class);
+    assertEquals("telefono_envio", telefonoEnvioCol.name());
+    assertEquals(10, telefonoEnvioCol.length());
+
+    Column direccionEnvioCol = Pedido.class.getDeclaredField("direccionEnvio").getAnnotation(Column.class);
+    assertEquals("direccion_envio", direccionEnvioCol.name());
+    assertEquals(255, direccionEnvioCol.length());
+
+    Column referenciaPagoCol = Pedido.class.getDeclaredField("referenciaPago").getAnnotation(Column.class);
+    assertEquals("referencia_pago", referenciaPagoCol.name());
+    assertEquals(45, referenciaPagoCol.length());
   }
 
   private Usuario crearUsuarioConId(Integer id) {

@@ -49,5 +49,20 @@ class ProductoRequestDTOTest {
         assertEquals(new BigDecimal("1299.50"), dto.getPrecio());
         assertEquals(15, dto.getStock());
         assertEquals(1, dto.getCategoriaId());
+
+        ProductoRequestDTO completo = new ProductoRequestDTO(
+                "Procesador AMD Ryzen 5 7600",
+                "Zen 4",
+                new BigDecimal("3999.00"),
+                18,
+                1,
+                "AMD",
+                "100-100001015BOX",
+                new BigDecimal("4.8"),
+                java.util.List.of("/res/productos/ryzen-vf.png"));
+        assertEquals("AMD", completo.getMarca());
+        assertEquals("100-100001015BOX", completo.getModelo());
+        assertEquals(new BigDecimal("4.8"), completo.getCalificacion());
+        assertEquals(java.util.List.of("/res/productos/ryzen-vf.png"), completo.getImagenes());
     }
 }
