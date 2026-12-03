@@ -60,6 +60,8 @@ jobs:
     needs: build-and-test
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    env:
+      SSH_USER: opc
 
     steps:
       - name: Download JAR artifact
@@ -71,14 +73,13 @@ jobs:
       - name: Validate required secrets
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           DB_URL: ${{ secrets.DB_URL }}
           DB_USERNAME: ${{ secrets.DB_USERNAME }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
         run: |
-          for var in SSH_HOST SSH_USER SSH_PRIVATE_KEY DB_URL DB_USERNAME DB_PASSWORD JWT_SECRET; do
+          for var in SSH_HOST SSH_PRIVATE_KEY DB_URL DB_USERNAME DB_PASSWORD JWT_SECRET; do
             if [ -z "${!var}" ]; then
               echo "Error: falta configurar el secret '$var' en GitHub Actions."
               exit 1
@@ -154,7 +155,6 @@ jobs:
       - name: Upload JAR and environment file via SCP
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
         run: |
           PORT="${SSH_PORT:-22}"
@@ -169,7 +169,6 @@ jobs:
       - name: Swap JAR and restart systemd service
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
         run: |
           PORT="${SSH_PORT:-22}"
