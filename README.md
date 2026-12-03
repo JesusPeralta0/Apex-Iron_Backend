@@ -17,10 +17,10 @@ CREATE DATABASE IF NOT EXISTS apexiron_db
   COLLATE utf8mb4_unicode_ci;
 ```
 
-2. Cargar el esquema de tablas en `deploy/schema.sql` (desde MySQL Workbench o terminal):
+2. Cargar el esquema de tablas en `deploy/schema.sql` (en MySQL Workbench basta abrir y ejecutar el script completo; desde terminal usa `--default-character-set=utf8mb4` para preservar la `ñ` en `` `contraseña` ``):
 
 ```bash
-mysql -u root -p apexiron_db < deploy/schema.sql
+mysql --default-character-set=utf8mb4 -u root -p < deploy/schema.sql
 ```
 
 3. Verificar las credenciales locales en `src/main/resources/application.properties` (sin commitear contraseñas personales).

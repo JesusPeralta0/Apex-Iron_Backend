@@ -141,8 +141,13 @@ jobs:
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
 
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
+
+          if ! ssh-keygen -y -P "" -f ~/.ssh/id_deploy >/dev/null 2>&1; then
+            echo "Error: SSH_PRIVATE_KEY no es una llave privada valida sin passphrase."
+            exit 1
+          fi
 
           if [ -n "$SSH_KNOWN_HOSTS" ]; then
             printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
@@ -158,11 +163,11 @@ jobs:
           SSH_PORT: ${{ secrets.SSH_PORT }}
         run: |
           PORT="${SSH_PORT:-22}"
-          scp -i ~/.ssh/id_deploy -P "$PORT" -o StrictHostKeyChecking=yes \
+          scp -i ~/.ssh/id_deploy -P "$PORT" -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes \
             deploy-artifact/apexiron-backend.jar \
             "${SSH_USER}@${SSH_HOST}:/tmp/apexiron-backend.jar.new"
 
-          scp -i ~/.ssh/id_deploy -P "$PORT" -o StrictHostKeyChecking=yes \
+          scp -i ~/.ssh/id_deploy -P "$PORT" -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes \
             deploy-artifact/backend.env \
             "${SSH_USER}@${SSH_HOST}:/tmp/apexiron-backend.env.new"
 
@@ -173,7 +178,7 @@ jobs:
           SSH_PORT: ${{ secrets.SSH_PORT }}
         run: |
           PORT="${SSH_PORT:-22}"
-          ssh -i ~/.ssh/id_deploy -p "$PORT" -o StrictHostKeyChecking=yes \
+          ssh -i ~/.ssh/id_deploy -p "$PORT" -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes \
             "${SSH_USER}@${SSH_HOST}" bash -s <<'REMOTE_EOF'
           set -euo pipefail
 
@@ -189,11 +194,15 @@ jobs:
             cp "$APP_DIR/apexiron-backend.jar" "$APP_DIR/apexiron-backend.jar.bak"
           fi
 
-          mv /tmp/apexiron-backend.jar.new "$APP_DIR/apexiron-backend.jar"
-          chmod 644 "$APP_DIR/apexiron-backend.jar"
+          install -m 644 /tmp/apexiron-backend.jar.new "$APP_DIR/apexiron-backend.jar"
+          rm -f /tmp/apexiron-backend.jar.new
 
-          mv /tmp/apexiron-backend.env.new "$APP_DIR/backend.env"
-          chmod 600 "$APP_DIR/backend.env"
+          install -m 600 /tmp/apexiron-backend.env.new "$APP_DIR/backend.env"
+          rm -f /tmp/apexiron-backend.env.new
+
+          if command -v restorecon >/dev/null 2>&1; then
+            sudo restorecon -v "$APP_DIR/apexiron-backend.jar" "$APP_DIR/backend.env" || true
+          fi
 
           UPLOADS_DIR=$(sed -n 's/^APP_UPLOADS_DIR="\(.*\)"$/\1/p' "$APP_DIR/backend.env" | head -n 1)
           UPLOADS_DIR="${UPLOADS_DIR:-/opt/apexiron/uploads}"
@@ -202,18 +211,44 @@ jobs:
           fi
           sudo chown -R "$USER:$USER" "$UPLOADS_DIR"
           chmod 755 "$UPLOADS_DIR" "$UPLOADS_DIR/productos"
+          if command -v restorecon >/dev/null 2>&1; then
+            sudo restorecon -Rv "$UPLOADS_DIR" || true
+          fi
+
+          APP_PORT=$(sed -n 's/^SERVER_PORT="\(.*\)"$/\1/p' "$APP_DIR/backend.env" | head -n 1)
+          APP_PORT="${APP_PORT:-8080}"
 
           sudo systemctl daemon-reload
-          sudo systemctl restart "$SERVICE_NAME"
-
-          sleep 5
-          if ! sudo systemctl is-active --quiet "$SERVICE_NAME"; then
-            echo "Error: el servicio $SERVICE_NAME no quedo activo tras el despliegue."
-            sudo journalctl -u "$SERVICE_NAME" -n 50 --no-pager
+          if ! sudo systemctl restart "$SERVICE_NAME"; then
+            echo "Error: fallo al reiniciar el servicio $SERVICE_NAME."
+            sudo systemctl status "$SERVICE_NAME" --no-pager -l || true
+            sudo journalctl -xeu "$SERVICE_NAME" -n 50 --no-pager || true
             exit 1
           fi
 
-          echo "Despliegue completado correctamente. Estado del servicio:"
+          echo "Esperando a que Spring Boot responda en http://127.0.0.1:${APP_PORT}/api/health ..."
+          HEALTH_OK=0
+          for i in $(seq 1 30); do
+            if ! sudo systemctl is-active --quiet "$SERVICE_NAME"; then
+              echo "Error: el servicio $SERVICE_NAME se detuvo durante el arranque."
+              sudo journalctl -u "$SERVICE_NAME" -n 60 --no-pager || true
+              exit 1
+            fi
+            if curl -fsS "http://127.0.0.1:${APP_PORT}/api/health" >/dev/null 2>&1; then
+              HEALTH_OK=1
+              break
+            fi
+            sleep 3
+          done
+
+          if [ "$HEALTH_OK" -ne 1 ]; then
+            echo "Error: /api/health no respondio tras 90s."
+            sudo systemctl status "$SERVICE_NAME" --no-pager -l || true
+            sudo journalctl -u "$SERVICE_NAME" -n 60 --no-pager || true
+            exit 1
+          fi
+
+          echo "Despliegue completado correctamente (/api/health OK). Estado del servicio:"
           sudo systemctl status "$SERVICE_NAME" --no-pager -n 15
           REMOTE_EOF
 
