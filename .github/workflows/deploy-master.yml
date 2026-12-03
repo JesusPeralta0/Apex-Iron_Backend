@@ -1,0 +1,222 @@
+name: Deploy Backend to AlmaLinux (master)
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-apexiron-backend
+  cancel-in-progress: false
+
+jobs:
+  build-and-test:
+    name: Test and Build Executable JAR
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure gradlew is executable
+        run: chmod +x gradlew
+
+      - name: Run JUnit test suite
+        run: ./gradlew test --no-daemon
+
+      - name: Build Spring Boot executable JAR
+        run: ./gradlew bootJar --no-daemon
+
+      - name: Prepare deployable JAR artifact
+        run: |
+          mkdir -p build/deploy
+          JAR_FILE=$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-plain.jar' | head -n 1)
+          if [ -z "$JAR_FILE" ]; then
+            echo "No se encontro el archivo bootJar en build/libs"
+            exit 1
+          fi
+          echo "JAR ejecutable encontrado: $JAR_FILE"
+          cp "$JAR_FILE" build/deploy/apexiron-backend.jar
+
+      - name: Upload JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apexiron-backend-jar
+          path: build/deploy/apexiron-backend.jar
+          retention-days: 5
+
+  deploy:
+    name: Deploy JAR to AlmaLinux Server
+    needs: build-and-test
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: apexiron-backend-jar
+          path: deploy-artifact
+
+      - name: Validate required secrets
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DB_URL: ${{ secrets.DB_URL }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+        run: |
+          for var in SSH_HOST SSH_USER SSH_PRIVATE_KEY DB_URL DB_USERNAME DB_PASSWORD JWT_SECRET; do
+            if [ -z "${!var}" ]; then
+              echo "Error: falta configurar el secret '$var' en GitHub Actions."
+              exit 1
+            fi
+          done
+
+      - name: Generate secure backend.env file
+        env:
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
+          DB_URL: ${{ secrets.DB_URL }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DDL_AUTO: ${{ secrets.SPRING_JPA_HIBERNATE_DDL_AUTO }}
+          CORS_ALLOWED_ORIGINS: ${{ secrets.CORS_ALLOWED_ORIGINS }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          JWT_EXPIRATION_MS: ${{ secrets.JWT_EXPIRATION_MS }}
+          APP_UPLOADS_DIR: ${{ secrets.APP_UPLOADS_DIR }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+        run: |
+          python3 - <<'EOF'
+          import os
+
+          def fmt(value: str) -> str:
+              escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+              return f'"{escaped}"'
+
+          entries = [
+              ("SPRING_PROFILES_ACTIVE", "prod"),
+              ("SERVER_PORT", os.environ.get("SERVER_PORT") or "8080"),
+              ("SPRING_DATASOURCE_URL", os.environ["DB_URL"]),
+              ("SPRING_DATASOURCE_USERNAME", os.environ["DB_USERNAME"]),
+              ("SPRING_DATASOURCE_PASSWORD", os.environ["DB_PASSWORD"]),
+              ("SPRING_JPA_HIBERNATE_DDL_AUTO", os.environ.get("DDL_AUTO") or "validate"),
+              ("CORS_ALLOWED_ORIGINS", os.environ.get("CORS_ALLOWED_ORIGINS") or ""),
+              ("JWT_SECRET", os.environ["JWT_SECRET"]),
+              ("JWT_EXPIRATION_MS", os.environ.get("JWT_EXPIRATION_MS") or "86400000"),
+              ("APP_UPLOADS_DIR", os.environ.get("APP_UPLOADS_DIR") or "/opt/apexiron/uploads"),
+              ("RESEND_API_KEY", os.environ.get("RESEND_API_KEY") or ""),
+              ("MAIL_FROM", os.environ.get("MAIL_FROM") or "Apex-Iron <no-reply@carlosestrchz.me>"),
+          ]
+
+          if not os.environ.get("RESEND_API_KEY"):
+              print("::warning::RESEND_API_KEY no esta configurado en GitHub Secrets; la recuperacion OTP solo registrara el codigo en los logs del servidor.")
+
+          with open("deploy-artifact/backend.env", "w", encoding="utf-8") as f:
+              for key, val in entries:
+                  f.write(f"{key}={fmt(val)}\n")
+          EOF
+          chmod 600 deploy-artifact/backend.env
+
+      - name: Configure SSH access
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          fi
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Upload JAR and environment file via SCP
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          scp -i ~/.ssh/id_deploy -P "$PORT" -o StrictHostKeyChecking=yes \
+            deploy-artifact/apexiron-backend.jar \
+            "${SSH_USER}@${SSH_HOST}:/tmp/apexiron-backend.jar.new"
+
+          scp -i ~/.ssh/id_deploy -P "$PORT" -o StrictHostKeyChecking=yes \
+            deploy-artifact/backend.env \
+            "${SSH_USER}@${SSH_HOST}:/tmp/apexiron-backend.env.new"
+
+      - name: Swap JAR and restart systemd service
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          ssh -i ~/.ssh/id_deploy -p "$PORT" -o StrictHostKeyChecking=yes \
+            "${SSH_USER}@${SSH_HOST}" bash -s <<'REMOTE_EOF'
+          set -euo pipefail
+
+          APP_DIR="/opt/apexiron"
+          SERVICE_NAME="apexiron-backend"
+
+          if [ ! -d "$APP_DIR" ]; then
+            sudo mkdir -p "$APP_DIR"
+            sudo chown "$USER:$USER" "$APP_DIR"
+          fi
+
+          if [ -f "$APP_DIR/apexiron-backend.jar" ]; then
+            cp "$APP_DIR/apexiron-backend.jar" "$APP_DIR/apexiron-backend.jar.bak"
+          fi
+
+          mv /tmp/apexiron-backend.jar.new "$APP_DIR/apexiron-backend.jar"
+          chmod 644 "$APP_DIR/apexiron-backend.jar"
+
+          mv /tmp/apexiron-backend.env.new "$APP_DIR/backend.env"
+          chmod 600 "$APP_DIR/backend.env"
+
+          UPLOADS_DIR=$(sed -n 's/^APP_UPLOADS_DIR="\(.*\)"$/\1/p' "$APP_DIR/backend.env" | head -n 1)
+          UPLOADS_DIR="${UPLOADS_DIR:-/opt/apexiron/uploads}"
+          if [ ! -d "$UPLOADS_DIR/productos" ]; then
+            sudo mkdir -p "$UPLOADS_DIR/productos"
+          fi
+          sudo chown -R "$USER:$USER" "$UPLOADS_DIR"
+          chmod 755 "$UPLOADS_DIR" "$UPLOADS_DIR/productos"
+
+          sudo systemctl daemon-reload
+          sudo systemctl restart "$SERVICE_NAME"
+
+          sleep 5
+          if ! sudo systemctl is-active --quiet "$SERVICE_NAME"; then
+            echo "Error: el servicio $SERVICE_NAME no quedo activo tras el despliegue."
+            sudo journalctl -u "$SERVICE_NAME" -n 50 --no-pager
+            exit 1
+          fi
+
+          echo "Despliegue completado correctamente. Estado del servicio:"
+          sudo systemctl status "$SERVICE_NAME" --no-pager -n 15
+          REMOTE_EOF
+
+      - name: Cleanup sensitive temporary files
+        if: always()
+        run: rm -rf ~/.ssh/id_deploy deploy-artifact/backend.env
