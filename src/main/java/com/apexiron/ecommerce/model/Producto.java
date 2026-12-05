@@ -34,6 +34,9 @@ public class Producto {
   @Column(name = "descripcion", columnDefinition = "TEXT", nullable = false)
   private String descripcion;
 
+  @Column(name = "caracteristicas_tecnicas", columnDefinition = "TEXT", nullable = true)
+  private String caracteristicasTecnicas;
+
   @Column(name = "precio", precision = 10, scale = 2, nullable = false)
   private BigDecimal precio;
 
@@ -103,6 +106,14 @@ public class Producto {
 
   public void setDescripcion(String descripcion) {
     this.descripcion = descripcion;
+  }
+
+  public String getCaracteristicasTecnicas() {
+    return caracteristicasTecnicas;
+  }
+
+  public void setCaracteristicasTecnicas(String caracteristicasTecnicas) {
+    this.caracteristicasTecnicas = caracteristicasTecnicas;
   }
 
   public BigDecimal getPrecio() {
@@ -189,6 +200,7 @@ public class Producto {
         + ", getMarca()=" + getMarca()
         + ", getModelo()=" + getModelo()
         + ", getDescripcion()=" + getDescripcion()
+        + ", getCaracteristicasTecnicas()=" + getCaracteristicasTecnicas()
         + ", getPrecio()=" + getPrecio()
         + ", getStock()=" + getStock()
         + ", getCalificacion()=" + getCalificacion()

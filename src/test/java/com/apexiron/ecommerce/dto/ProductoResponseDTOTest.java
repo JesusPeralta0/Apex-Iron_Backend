@@ -17,6 +17,7 @@ class ProductoResponseDTOTest {
         assertNull(dto.getIdProducto());
         assertNull(dto.getNombre());
         assertNull(dto.getDescripcion());
+        assertNull(dto.getCaracteristicasTecnicas());
         assertNull(dto.getPrecio());
         assertNull(dto.getStock());
         assertNull(dto.getCategoriaId());
@@ -25,6 +26,7 @@ class ProductoResponseDTOTest {
         dto.setIdProducto(10);
         dto.setNombre("Mancuerna 20kg");
         dto.setDescripcion("Mancuerna hexagonal de caucho");
+        dto.setCaracteristicasTecnicas("Socket: AM5 | DDR5");
         dto.setPrecio(new BigDecimal("850.00"));
         dto.setStock(8);
         dto.setCategoriaId(3);
@@ -33,6 +35,7 @@ class ProductoResponseDTOTest {
         assertEquals(10, dto.getIdProducto());
         assertEquals("Mancuerna 20kg", dto.getNombre());
         assertEquals("Mancuerna hexagonal de caucho", dto.getDescripcion());
+        assertEquals("Socket: AM5 | DDR5", dto.getCaracteristicasTecnicas());
         assertEquals(new BigDecimal("850.00"), dto.getPrecio());
         assertEquals(8, dto.getStock());
         assertEquals(3, dto.getCategoriaId());
@@ -65,6 +68,7 @@ class ProductoResponseDTOTest {
                 1,
                 "Procesador AMD Ryzen 5 7600",
                 "Zen 4",
+                "Socket: AM5 | RAM: DDR5",
                 new BigDecimal("3999.00"),
                 18,
                 1,
@@ -74,6 +78,7 @@ class ProductoResponseDTOTest {
                 "100-100001015BOX",
                 new BigDecimal("4.8"),
                 java.util.List.of("/res/productos/ryzen-vf.png"));
+        assertEquals("Socket: AM5 | RAM: DDR5", completo.getCaracteristicasTecnicas());
         assertEquals("Componentes de alto rendimiento", completo.getCategoriaGrupo());
         assertEquals("AMD", completo.getMarca());
         assertEquals("100-100001015BOX", completo.getModelo());

@@ -117,6 +117,7 @@ public class ProductoServiceImpl implements ProductoService {
         Producto producto = new Producto();
         producto.setNombre(request.getNombre().trim());
         producto.setDescripcion(request.getDescripcion().trim());
+        producto.setCaracteristicasTecnicas(normalizarCaracteristicasTecnicas(request.getCaracteristicasTecnicas()));
         producto.setPrecio(normalizarPrecio(request.getPrecio()));
         producto.setStock(request.getStock());
         producto.setMarca(request.getMarca().trim());
@@ -144,6 +145,7 @@ public class ProductoServiceImpl implements ProductoService {
 
         producto.setNombre(request.getNombre().trim());
         producto.setDescripcion(request.getDescripcion().trim());
+        producto.setCaracteristicasTecnicas(normalizarCaracteristicasTecnicas(request.getCaracteristicasTecnicas()));
         producto.setPrecio(normalizarPrecio(request.getPrecio()));
         producto.setStock(request.getStock());
         producto.setMarca(request.getMarca().trim());
@@ -329,6 +331,13 @@ public class ProductoServiceImpl implements ProductoService {
         return calificacion != null ? calificacion.setScale(1, RoundingMode.HALF_UP) : null;
     }
 
+    private String normalizarCaracteristicasTecnicas(String caracteristicasTecnicas) {
+        if (caracteristicasTecnicas == null || caracteristicasTecnicas.isBlank()) {
+            return null;
+        }
+        return caracteristicasTecnicas.trim();
+    }
+
     private boolean coincideConTexto(Producto producto, String textoLimpio) {
         if (textoLimpio == null) {
             return true;
@@ -359,6 +368,7 @@ public class ProductoServiceImpl implements ProductoService {
                 p.getIdProducto(),
                 p.getNombre(),
                 p.getDescripcion(),
+                p.getCaracteristicasTecnicas(),
                 p.getPrecio(),
                 p.getStock(),
                 categoriaId,

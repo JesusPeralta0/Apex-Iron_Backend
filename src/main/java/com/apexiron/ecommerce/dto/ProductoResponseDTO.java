@@ -9,6 +9,7 @@ public class ProductoResponseDTO {
     private Integer idProducto;
     private String nombre;
     private String descripcion;
+    private String caracteristicasTecnicas;
     private BigDecimal precio;
     private Integer stock;
     private Integer categoriaId;
@@ -42,9 +43,28 @@ public class ProductoResponseDTO {
             String modelo,
             BigDecimal calificacion,
             List<String> imagenes) {
+        this(idProducto, nombre, descripcion, null, precio, stock, categoriaId, categoriaNombre,
+                categoriaGrupo, marca, modelo, calificacion, imagenes);
+    }
+
+    public ProductoResponseDTO(
+            Integer idProducto,
+            String nombre,
+            String descripcion,
+            String caracteristicasTecnicas,
+            BigDecimal precio,
+            Integer stock,
+            Integer categoriaId,
+            String categoriaNombre,
+            String categoriaGrupo,
+            String marca,
+            String modelo,
+            BigDecimal calificacion,
+            List<String> imagenes) {
         this.idProducto = idProducto;
         this.nombre = nombre;
         this.descripcion = descripcion;
+        this.caracteristicasTecnicas = caracteristicasTecnicas;
         this.precio = precio;
         this.stock = stock;
         this.categoriaId = categoriaId;
@@ -78,6 +98,14 @@ public class ProductoResponseDTO {
 
     public void setDescripcion(String descripcion) {
         this.descripcion = descripcion;
+    }
+
+    public String getCaracteristicasTecnicas() {
+        return caracteristicasTecnicas;
+    }
+
+    public void setCaracteristicasTecnicas(String caracteristicasTecnicas) {
+        this.caracteristicasTecnicas = caracteristicasTecnicas;
     }
 
     public BigDecimal getPrecio() {

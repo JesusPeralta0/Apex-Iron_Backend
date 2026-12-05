@@ -61,6 +61,7 @@ class ProductoControllerTest {
                 id,
                 nombre,
                 "Procesador 6 nucleos Zen 4",
+                "Socket: AM5 | RAM: DDR5 | Solo PC de escritorio",
                 new BigDecimal("3999.00"),
                 stock,
                 1,
@@ -87,6 +88,7 @@ class ProductoControllerTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].idProducto").value(1))
                 .andExpect(jsonPath("$[0].nombre").value("Procesador AMD Ryzen 5 7600"))
+                .andExpect(jsonPath("$[0].caracteristicasTecnicas").value("Socket: AM5 | RAM: DDR5 | Solo PC de escritorio"))
                 .andExpect(jsonPath("$[0].categoriaNombre").value("Procesadores y Tarjetas Madre"))
                 .andExpect(jsonPath("$[0].categoriaGrupo").value("Componentes de alto rendimiento"))
                 .andExpect(jsonPath("$[0].marca").value("AMD"))

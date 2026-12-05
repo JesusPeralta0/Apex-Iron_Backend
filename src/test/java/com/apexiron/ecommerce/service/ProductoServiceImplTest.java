@@ -206,6 +206,7 @@ class ProductoServiceImplTest {
         ProductoRequestDTO request = new ProductoRequestDTO(
                 "  Tarjeta de video ASUS Dual GeForce RTX 4060 8GB  ",
                 "  GPU 8GB GDDR6  ",
+                "  Interfaz: PCIe 4.0 x8 | PSU recomendada: 550W | Solo PC de escritorio  ",
                 new BigDecimal("6499.5"),
                 10,
                 1,
@@ -226,6 +227,8 @@ class ProductoServiceImplTest {
         assertEquals(20, response.getIdProducto());
         assertEquals("Tarjeta de video ASUS Dual GeForce RTX 4060 8GB", response.getNombre());
         assertEquals("GPU 8GB GDDR6", response.getDescripcion());
+        assertEquals("Interfaz: PCIe 4.0 x8 | PSU recomendada: 550W | Solo PC de escritorio",
+                response.getCaracteristicasTecnicas());
         assertEquals(new BigDecimal("6499.50"), response.getPrecio());
         assertEquals(10, response.getStock());
         assertEquals(1, response.getCategoriaId());
@@ -245,12 +248,14 @@ class ProductoServiceImplTest {
         Categoria cat = crearCategoria(1, "Procesadores");
         ProductoRequestDTO request = crearRequestValido("Ryzen 5 7600", 1);
         request.setCalificacion(null);
+        request.setCaracteristicasTecnicas("   ");
 
         when(categoriaRepository.findById(1)).thenReturn(Optional.of(cat));
         when(productoRepository.save(any(Producto.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ProductoResponseDTO response = productoService.crearProducto(request);
         assertNull(response.getCalificacion());
+        assertNull(response.getCaracteristicasTecnicas());
     }
 
     @Test
@@ -315,7 +320,8 @@ class ProductoServiceImplTest {
                 "AMD", "7600", new BigDecimal("4.5"),
                 List.of("/uploads/productos/vieja.png", "/uploads/productos/conservada.png"), catAnterior);
         ProductoRequestDTO request = new ProductoRequestDTO(
-                "RTX 4060 Dual", "GPU 8GB", new BigDecimal("6999.99"), 15, 2,
+                "RTX 4060 Dual", "GPU 8GB", "  PCIe 4.0 x8 | 8GB GDDR6 | 550W  ",
+                new BigDecimal("6999.99"), 15, 2,
                 "ASUS", "DUAL-RTX4060", new BigDecimal("4.9"),
                 List.of("/uploads/productos/conservada.png", "/uploads/productos/nueva.png"));
 
@@ -328,6 +334,7 @@ class ProductoServiceImplTest {
 
         assertEquals(10, response.getIdProducto());
         assertEquals("RTX 4060 Dual", response.getNombre());
+        assertEquals("PCIe 4.0 x8 | 8GB GDDR6 | 550W", response.getCaracteristicasTecnicas());
         assertEquals("ASUS", response.getMarca());
         assertEquals("DUAL-RTX4060", response.getModelo());
         assertEquals(new BigDecimal("4.9"), response.getCalificacion());

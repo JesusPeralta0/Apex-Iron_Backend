@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS producto (
     id_producto INT NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(150) NOT NULL,
     descripcion TEXT NOT NULL,
+    caracteristicas_tecnicas TEXT NULL,
     precio DECIMAL(10, 2) NOT NULL,
     stock INT NOT NULL,
     marca VARCHAR(60) NOT NULL,
