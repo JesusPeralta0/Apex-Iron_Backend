@@ -16,18 +16,21 @@ class ProductoRequestDTOTest {
         ProductoRequestDTO dto = new ProductoRequestDTO();
         assertNull(dto.getNombre());
         assertNull(dto.getDescripcion());
+        assertNull(dto.getCaracteristicasTecnicas());
         assertNull(dto.getPrecio());
         assertNull(dto.getStock());
         assertNull(dto.getCategoriaId());
 
         dto.setNombre("Creatina Monohidratada");
         dto.setDescripcion("300g sin sabor");
+        dto.setCaracteristicasTecnicas("Formato: DIMM | Tipo: DDR5");
         dto.setPrecio(new BigDecimal("499.90"));
         dto.setStock(20);
         dto.setCategoriaId(2);
 
         assertEquals("Creatina Monohidratada", dto.getNombre());
         assertEquals("300g sin sabor", dto.getDescripcion());
+        assertEquals("Formato: DIMM | Tipo: DDR5", dto.getCaracteristicasTecnicas());
         assertEquals(new BigDecimal("499.90"), dto.getPrecio());
         assertEquals(20, dto.getStock());
         assertEquals(2, dto.getCategoriaId());
@@ -53,6 +56,7 @@ class ProductoRequestDTOTest {
         ProductoRequestDTO completo = new ProductoRequestDTO(
                 "Procesador AMD Ryzen 5 7600",
                 "Zen 4",
+                "Socket: AM5 | RAM: DDR5",
                 new BigDecimal("3999.00"),
                 18,
                 1,
@@ -60,6 +64,7 @@ class ProductoRequestDTOTest {
                 "100-100001015BOX",
                 new BigDecimal("4.8"),
                 java.util.List.of("/res/productos/ryzen-vf.png"));
+        assertEquals("Socket: AM5 | RAM: DDR5", completo.getCaracteristicasTecnicas());
         assertEquals("AMD", completo.getMarca());
         assertEquals("100-100001015BOX", completo.getModelo());
         assertEquals(new BigDecimal("4.8"), completo.getCalificacion());
