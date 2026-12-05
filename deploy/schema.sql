@@ -5,13 +5,17 @@
 --   * usuario: contrasena VARCHAR(255) y is_admin con valor por defecto 0
 --   * detalle_pedido: PK simple id_detalle, FKs a pedido y producto, precio_unitario y subtotal
 
--- Uso:
--- mysql -u <usuario> -p <nombre_bd> < deploy/schema.sql
+-- Uso desde terminal (forzando UTF-8 para preservar la 'ñ' en `contraseña`):
+-- mysql --default-character-set=utf8mb4 -u <usuario> -p < deploy/schema.sql
+-- En MySQL Workbench basta abrir este archivo y ejecutarlo completo.
 
--- Se creó tabla y se asignó el tipo de codificación utf8 porque usamos la letra 'ñ' en contraseña
---   CREATE DATABASE IF NOT EXISTS apexiron_db
---     CHARACTER SET utf8mb4
---     COLLATE utf8mb4_unicode_ci;
+SET NAMES utf8mb4;
+
+CREATE DATABASE IF NOT EXISTS apexiron_db
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
+USE apexiron_db;
 
 CREATE TABLE IF NOT EXISTS usuario (
     id_usuario INT NOT NULL AUTO_INCREMENT,
@@ -55,6 +59,7 @@ CREATE TABLE IF NOT EXISTS producto (
     id_producto INT NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(150) NOT NULL,
     descripcion TEXT NOT NULL,
+    caracteristicas_tecnicas TEXT NULL,
     precio DECIMAL(10, 2) NOT NULL,
     stock INT NOT NULL,
     marca VARCHAR(60) NOT NULL,
