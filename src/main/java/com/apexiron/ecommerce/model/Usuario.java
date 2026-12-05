@@ -46,6 +46,9 @@ public class Usuario {
   @Column(name = "is_admin", nullable = false)
   private Boolean isAdmin = false;
 
+  @Column(name = "email_verificado", nullable = false)
+  private Boolean emailVerificado = true;
+
   /**
    * Constructor sin argumentos requerido por JPA
    * para la creación y gestión de entidades.
@@ -132,6 +135,14 @@ public class Usuario {
 
   public void setIsAdmin(Boolean isAdmin) {
     this.isAdmin = isAdmin;
+  }
+
+  public Boolean getEmailVerificado() {
+    return emailVerificado;
+  }
+
+  public void setEmailVerificado(Boolean emailVerificado) {
+    this.emailVerificado = emailVerificado != null ? emailVerificado : false;
   }
 
   @Override

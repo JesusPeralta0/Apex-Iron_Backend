@@ -1,5 +1,8 @@
 package com.apexiron.ecommerce.integration;
 
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -11,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -18,11 +22,13 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.apexiron.ecommerce.model.Usuario;
 import com.apexiron.ecommerce.repository.UsuarioRepository;
+import com.apexiron.ecommerce.service.EmailService;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -42,6 +48,9 @@ class FlujoCompraIntegrationTest {
 
   @Autowired
   private PasswordEncoder passwordEncoder;
+
+  @MockitoBean
+  private EmailService emailService;
 
   @Test
   @DisplayName("Flujo completo autenticado: Admin crea catalogo, Cliente se registra, compra, ajusta stock y se validan protecciones 409")
@@ -149,8 +158,8 @@ class FlujoCompraIntegrationTest {
         .andExpect(jsonPath("$.imagenes.length()").value(2))
         .andExpect(jsonPath("$.imagenes[0]").value("/res/productos/ryzen-vf.png"));
 
-    // se registro un cliente por la ruta publica de autenticacion para obtener su token jwt
-    MvcResult userResult = mockMvc.perform(post("/api/auth/register")
+    // se registro un cliente por la ruta publica de autenticacion y se verifico su correo para obtener su token jwt
+    mockMvc.perform(post("/api/auth/register")
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {
@@ -163,6 +172,21 @@ class FlujoCompraIntegrationTest {
                 }
                 """))
         .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.correo").value("laura.flujo@apexiron.com"))
+        .andExpect(jsonPath("$.requiereVerificacion").value(true));
+
+    ArgumentCaptor<String> otpLaura = ArgumentCaptor.forClass(String.class);
+    verify(emailService).enviarCodigoVerificacion(
+        eq("laura.flujo@apexiron.com"), eq("Laura"), otpLaura.capture(), anyInt());
+    MvcResult userResult = mockMvc.perform(post("/api/auth/verify-email")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {
+                  "correo": "laura.flujo@apexiron.com",
+                  "codigo": "%s"
+                }
+                """.formatted(otpLaura.getValue())))
+        .andExpect(status().isOk())
         .andExpect(jsonPath("$.token").isNotEmpty())
         .andExpect(jsonPath("$.usuario.correo").value("laura.flujo@apexiron.com"))
         .andExpect(jsonPath("$.usuario.isAdmin").value(false))

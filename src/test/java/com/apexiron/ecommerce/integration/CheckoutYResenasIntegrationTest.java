@@ -1,6 +1,9 @@
 package com.apexiron.ecommerce.integration;
 
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,17 +12,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.apexiron.ecommerce.model.Usuario;
 import com.apexiron.ecommerce.repository.UsuarioRepository;
+import com.apexiron.ecommerce.service.EmailService;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -39,6 +45,9 @@ class CheckoutYResenasIntegrationTest {
 
   @Autowired
   private PasswordEncoder passwordEncoder;
+
+  @MockitoBean
+  private EmailService emailService;
 
   @Test
   @DisplayName("Checkout atomico hace rollback completo en 409 y reseñas recalculan la calificacion del producto")
@@ -107,8 +116,8 @@ class CheckoutYResenasIntegrationTest {
         .andExpect(status().isCreated())
         .andReturn(), "idProducto");
 
-    // registrar 2 clientes
-    MvcResult reg1 = mockMvc.perform(post("/api/auth/register")
+    // registrar y verificar 2 clientes
+    mockMvc.perform(post("/api/auth/register")
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {
@@ -120,12 +129,18 @@ class CheckoutYResenasIntegrationTest {
                   "direccion": "Calle 1"
                 }
                 """))
-        .andExpect(status().isCreated())
+        .andExpect(status().isCreated());
+    ArgumentCaptor<String> otpAna = ArgumentCaptor.forClass(String.class);
+    verify(emailService).enviarCodigoVerificacion(eq("ana.chk@apexiron.com"), eq("Ana"), otpAna.capture(), anyInt());
+    MvcResult reg1 = mockMvc.perform(post("/api/auth/verify-email")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"correo\":\"ana.chk@apexiron.com\",\"codigo\":\"" + otpAna.getValue() + "\"}"))
+        .andExpect(status().isOk())
         .andReturn();
     String cliente1Bearer = "Bearer " + extraer(reg1, "token");
     int cliente1Id = objectMapper.readTree(reg1.getResponse().getContentAsString()).get("usuario").get("id").asInt();
 
-    MvcResult reg2 = mockMvc.perform(post("/api/auth/register")
+    mockMvc.perform(post("/api/auth/register")
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {
@@ -137,7 +152,13 @@ class CheckoutYResenasIntegrationTest {
                   "direccion": "Calle 2"
                 }
                 """))
-        .andExpect(status().isCreated())
+        .andExpect(status().isCreated());
+    ArgumentCaptor<String> otpLuis = ArgumentCaptor.forClass(String.class);
+    verify(emailService).enviarCodigoVerificacion(eq("luis.chk@apexiron.com"), eq("Luis"), otpLuis.capture(), anyInt());
+    MvcResult reg2 = mockMvc.perform(post("/api/auth/verify-email")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"correo\":\"luis.chk@apexiron.com\",\"codigo\":\"" + otpLuis.getValue() + "\"}"))
+        .andExpect(status().isOk())
         .andReturn();
     String cliente2Bearer = "Bearer " + extraer(reg2, "token");
     int cliente2Id = objectMapper.readTree(reg2.getResponse().getContentAsString()).get("usuario").get("id").asInt();
