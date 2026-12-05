@@ -142,6 +142,7 @@ public class PasswordResetService {
     }
 
     usuario.setContrasena(passwordEncoder.encode(request.nuevaContrasena()));
+    usuario.setEmailVerificado(true);
     usuarioRepository.save(usuario);
 
     token.setUsado(true);

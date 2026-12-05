@@ -75,10 +75,73 @@ public class ResendEmailServiceImpl implements EmailService {
         codigo,
         minutosExpiracion);
 
+    enviarViaResend(
+        correoDestino,
+        "Código de recuperación de contraseña — Apex-Iron",
+        html,
+        textoPlano,
+        "No se pudo enviar el correo de recuperación en este momento. Intenta más tarde.");
+  }
+
+  @Override
+  public void enviarCodigoVerificacion(
+      String correoDestino,
+      String nombreUsuario,
+      String codigo,
+      int minutosExpiracion) {
+    if (apiKey.isEmpty()) {
+      log.info(
+          "[MODO LOCAL - SIN RESEND_API_KEY] Código de verificación de correo para {}: {} (expira en {} min)",
+          correoDestino,
+          codigo,
+          minutosExpiracion);
+      return;
+    }
+
+    String nombreSeguro = escaparHtml(nombreUsuario != null && !nombreUsuario.isBlank()
+        ? nombreUsuario.trim()
+        : "cliente");
+
+    String html = """
+        <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #1f2937;">
+          <h2 style="margin-top: 0; color: #111827;">Apex-Iron — Verifica tu correo electrónico</h2>
+          <p>¡Hola %s! Gracias por registrarte en Apex-Iron.</p>
+          <p>Ingresa el siguiente código de 6 dígitos para confirmar tu correo y activar tu cuenta:</p>
+          <div style="margin: 24px 0; padding: 16px; background-color: #f3f4f6; border-radius: 8px; text-align: center;">
+            <span style="font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #111827;">%s</span>
+          </div>
+          <p>Este código es válido durante <strong>%d minutos</strong> y solo puede utilizarse una vez.</p>
+          <p style="font-size: 13px; color: #6b7280;">Si no creaste una cuenta en Apex-Iron, puedes ignorar este correo.</p>
+        </div>
+        """.formatted(nombreSeguro, codigo, minutosExpiracion);
+
+    String textoPlano = String.format(
+        "¡Hola %s!%n%nGracias por registrarte en Apex-Iron.%n"
+            + "Tu código de verificación de correo es: %s%n"
+            + "Este código expira en %d minutos.%n%n"
+            + "Si no creaste una cuenta, ignora este correo.",
+        nombreUsuario != null && !nombreUsuario.isBlank() ? nombreUsuario.trim() : "cliente",
+        codigo,
+        minutosExpiracion);
+
+    enviarViaResend(
+        correoDestino,
+        "Verifica tu correo — Apex-Iron",
+        html,
+        textoPlano,
+        "No se pudo enviar el correo de verificación en este momento. Intenta más tarde.");
+  }
+
+  private void enviarViaResend(
+      String correoDestino,
+      String asunto,
+      String html,
+      String textoPlano,
+      String mensajeError) {
     Map<String, Object> payload = Map.of(
         "from", remitente,
         "to", List.of(correoDestino),
-        "subject", "Código de recuperación de contraseña — Apex-Iron",
+        "subject", asunto,
         "html", html,
         "text", textoPlano);
 
@@ -91,10 +154,8 @@ public class ResendEmailServiceImpl implements EmailService {
           .retrieve()
           .toBodilessEntity();
     } catch (RestClientException ex) {
-      log.error("Error enviando correo de recuperacion via Resend a {}", correoDestino, ex);
-      throw new ResponseStatusException(
-          HttpStatus.SERVICE_UNAVAILABLE,
-          "No se pudo enviar el correo de recuperación en este momento. Intenta más tarde.");
+      log.error("Error enviando correo via Resend a {} ({})", correoDestino, asunto, ex);
+      throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, mensajeError);
     }
   }
 

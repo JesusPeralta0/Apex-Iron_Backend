@@ -12,32 +12,50 @@ import com.apexiron.ecommerce.dto.AuthResponseDTO;
 import com.apexiron.ecommerce.dto.ForgotPasswordRequestDTO;
 import com.apexiron.ecommerce.dto.LoginRequestDTO;
 import com.apexiron.ecommerce.dto.MessageResponseDTO;
+import com.apexiron.ecommerce.dto.RegisterResponseDTO;
+import com.apexiron.ecommerce.dto.ResendVerificationRequestDTO;
 import com.apexiron.ecommerce.dto.ResetPasswordRequestDTO;
 import com.apexiron.ecommerce.dto.UsuarioRequestDTO;
 import com.apexiron.ecommerce.dto.UsuarioResponseDTO;
+import com.apexiron.ecommerce.dto.VerifyEmailRequestDTO;
 import com.apexiron.ecommerce.service.AuthService;
+import com.apexiron.ecommerce.service.EmailVerificationService;
 import com.apexiron.ecommerce.service.PasswordResetService;
 
 import jakarta.validation.Valid;
 
-// se creo este controlador para exponer registro, inicio de sesion, restauracion de sesion y recuperacion de contrasena
+// se creo este controlador para exponer registro, verificacion de correo, inicio de sesion, restauracion de sesion y recuperacion de contrasena
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
   private final AuthService authService;
   private final PasswordResetService passwordResetService;
+  private final EmailVerificationService emailVerificationService;
 
   public AuthController(
       AuthService authService,
-      PasswordResetService passwordResetService) {
+      PasswordResetService passwordResetService,
+      EmailVerificationService emailVerificationService) {
     this.authService = authService;
     this.passwordResetService = passwordResetService;
+    this.emailVerificationService = emailVerificationService;
   }
 
   @PostMapping("/register")
-  public ResponseEntity<AuthResponseDTO> register(@Valid @RequestBody UsuarioRequestDTO request) {
+  public ResponseEntity<RegisterResponseDTO> register(@Valid @RequestBody UsuarioRequestDTO request) {
     return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
+  }
+
+  @PostMapping("/verify-email")
+  public ResponseEntity<AuthResponseDTO> verifyEmail(@Valid @RequestBody VerifyEmailRequestDTO request) {
+    return ResponseEntity.ok(emailVerificationService.verificarCorreo(request));
+  }
+
+  @PostMapping("/resend-verification")
+  public ResponseEntity<MessageResponseDTO> resendVerification(
+      @Valid @RequestBody ResendVerificationRequestDTO request) {
+    return ResponseEntity.ok(emailVerificationService.reenviarCodigo(request));
   }
 
   @PostMapping("/login")

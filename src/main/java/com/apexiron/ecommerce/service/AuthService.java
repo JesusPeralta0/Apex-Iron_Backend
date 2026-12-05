@@ -1,5 +1,7 @@
 package com.apexiron.ecommerce.service;
 
+import java.util.Optional;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -9,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.apexiron.ecommerce.dto.AuthResponseDTO;
 import com.apexiron.ecommerce.dto.LoginRequestDTO;
+import com.apexiron.ecommerce.dto.RegisterResponseDTO;
 import com.apexiron.ecommerce.dto.UsuarioRequestDTO;
 import com.apexiron.ecommerce.dto.UsuarioResponseDTO;
 import com.apexiron.ecommerce.model.Usuario;
@@ -22,20 +25,28 @@ import com.apexiron.ecommerce.security.SecurityUtils;
 @Transactional
 public class AuthService {
 
+  private static final String MENSAJE_REGISTRO_VERIFICACION =
+      "Registro exitoso. Te enviamos un código de verificación de 6 dígitos a tu correo.";
+  private static final String MENSAJE_CORREO_NO_VERIFICADO =
+      "Tu correo aún no ha sido verificado. Revisa tu bandeja o solicita un nuevo código de verificación.";
+
   private final UsuarioRepository usuarioRepository;
   private final PasswordEncoder passwordEncoder;
   private final JwtService jwtService;
+  private final EmailVerificationService emailVerificationService;
 
   public AuthService(
       UsuarioRepository usuarioRepository,
       PasswordEncoder passwordEncoder,
-      JwtService jwtService) {
+      JwtService jwtService,
+      EmailVerificationService emailVerificationService) {
     this.usuarioRepository = usuarioRepository;
     this.passwordEncoder = passwordEncoder;
     this.jwtService = jwtService;
+    this.emailVerificationService = emailVerificationService;
   }
 
-  public AuthResponseDTO register(UsuarioRequestDTO input) {
+  public RegisterResponseDTO register(UsuarioRequestDTO input) {
     if (input == null) {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST,
@@ -43,10 +54,12 @@ public class AuthService {
     }
 
     String correoNormalizado = input.correo().trim().toLowerCase();
-    if (usuarioRepository.existsByCorreoIgnoreCase(correoNormalizado)) {
-      throw new ResponseStatusException(
-          HttpStatus.CONFLICT,
-          "El correo ya está registrado.");
+    Optional<Usuario> existente = usuarioRepository.findByCorreoIgnoreCase(correoNormalizado);
+    if (existente.isPresent()) {
+      String mensajeConflicto = Boolean.FALSE.equals(existente.get().getEmailVerificado())
+          ? "Este correo ya está registrado pero pendiente de verificación. Revisa tu correo o solicita un nuevo código."
+          : "El correo ya está registrado.";
+      throw new ResponseStatusException(HttpStatus.CONFLICT, mensajeConflicto);
     }
 
     try {
@@ -59,11 +72,12 @@ public class AuthService {
       usuario.setDireccion(input.direccion().trim());
       // se fijo el rol administrador en falso porque ese privilegio solo puede otorgarse mediante consulta directa en base de datos
       usuario.setIsAdmin(false);
+      usuario.setEmailVerificado(false);
 
       Usuario guardado = usuarioRepository.save(usuario);
-      String token = jwtService.generateToken(guardado);
+      emailVerificationService.emitirCodigoParaUsuario(guardado);
 
-      return AuthResponseDTO.bearer(token, jwtService.getExpirationMs(), toResponseDTO(guardado));
+      return new RegisterResponseDTO(MENSAJE_REGISTRO_VERIFICACION, guardado.getCorreo(), true);
     } catch (DataIntegrityViolationException e) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT,
@@ -90,6 +104,12 @@ public class AuthService {
       throw new ResponseStatusException(
           HttpStatus.UNAUTHORIZED,
           "Credenciales inválidas.");
+    }
+
+    if (Boolean.FALSE.equals(usuario.getEmailVerificado())) {
+      throw new ResponseStatusException(
+          HttpStatus.FORBIDDEN,
+          MENSAJE_CORREO_NO_VERIFICADO);
     }
 
     String token = jwtService.generateToken(usuario);

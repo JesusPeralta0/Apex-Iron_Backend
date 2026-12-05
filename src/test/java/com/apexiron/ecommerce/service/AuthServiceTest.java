@@ -3,6 +3,7 @@ package com.apexiron.ecommerce.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.apexiron.ecommerce.dto.AuthResponseDTO;
 import com.apexiron.ecommerce.dto.LoginRequestDTO;
+import com.apexiron.ecommerce.dto.RegisterResponseDTO;
 import com.apexiron.ecommerce.dto.UsuarioRequestDTO;
 import com.apexiron.ecommerce.dto.UsuarioResponseDTO;
 import com.apexiron.ecommerce.model.Usuario;
@@ -45,6 +47,9 @@ class AuthServiceTest {
   @Mock
   private JwtService jwtService;
 
+  @Mock
+  private EmailVerificationService emailVerificationService;
+
   @InjectMocks
   private AuthService authService;
 
@@ -54,33 +59,31 @@ class AuthServiceTest {
   }
 
   @Test
-  @DisplayName("register cifra contrasena con BCrypt, fija isAdmin en false y devuelve JWT")
+  @DisplayName("register cifra contrasena con BCrypt, fija isAdmin y emailVerificado en false y emite codigo de verificacion")
   void registerExitoso() {
     UsuarioRequestDTO request = new UsuarioRequestDTO(
         "  Ana ", " Lopez ", "  ANA@ApexIron.com ", "ApexIron2026!", "5512345678", " Av. Sur 10 ");
 
-    when(usuarioRepository.existsByCorreoIgnoreCase("ana@apexiron.com")).thenReturn(false);
+    when(usuarioRepository.findByCorreoIgnoreCase("ana@apexiron.com")).thenReturn(Optional.empty());
     when(passwordEncoder.encode("ApexIron2026!")).thenReturn("$2a$10$hashAna");
     when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> {
       Usuario u = inv.getArgument(0);
       asignarId(u, 15);
       return u;
     });
-    when(jwtService.generateToken(any(Usuario.class))).thenReturn("jwt-ana");
-    when(jwtService.getExpirationMs()).thenReturn(3600000L);
 
-    AuthResponseDTO response = authService.register(request);
+    RegisterResponseDTO response = authService.register(request);
 
     ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
     verify(usuarioRepository).save(captor.capture());
     assertEquals("$2a$10$hashAna", captor.getValue().getContrasena());
     assertFalse(captor.getValue().getIsAdmin());
+    assertFalse(captor.getValue().getEmailVerificado());
     assertEquals("ana@apexiron.com", captor.getValue().getCorreo());
+    verify(emailVerificationService).emitirCodigoParaUsuario(captor.getValue());
 
-    assertEquals("jwt-ana", response.token());
-    assertEquals("Bearer", response.tokenType());
-    assertEquals(15, response.usuario().id());
-    assertFalse(response.usuario().isAdmin());
+    assertEquals("ana@apexiron.com", response.correo());
+    assertTrue(response.requiereVerificacion());
   }
 
   @Test
@@ -88,7 +91,8 @@ class AuthServiceTest {
   void registerCorreoDuplicadoLanza409() {
     UsuarioRequestDTO request = new UsuarioRequestDTO(
         "Ana", "Lopez", "ana@apexiron.com", "ApexIron2026!", "5512345678", "Av. Sur 10");
-    when(usuarioRepository.existsByCorreoIgnoreCase("ana@apexiron.com")).thenReturn(true);
+    Usuario existente = crearUsuario(15, "ana@apexiron.com", "$2a$10$hashAna", false);
+    when(usuarioRepository.findByCorreoIgnoreCase("ana@apexiron.com")).thenReturn(Optional.of(existente));
 
     ResponseStatusException ex = assertThrows(
         ResponseStatusException.class, () -> authService.register(request));
@@ -119,6 +123,15 @@ class AuthServiceTest {
         ResponseStatusException.class,
         () -> authService.login(new LoginRequestDTO("nadie@apexiron.com", "ApexIron2026!")));
     assertEquals(HttpStatus.UNAUTHORIZED, exNoExiste.getStatusCode());
+
+    Usuario sinVerificar = crearUsuario(4, "pendiente@apexiron.com", "$2a$10$hashPend", false);
+    sinVerificar.setEmailVerificado(false);
+    when(usuarioRepository.findByCorreoIgnoreCase("pendiente@apexiron.com")).thenReturn(Optional.of(sinVerificar));
+    when(passwordEncoder.matches("ApexIron2026!", "$2a$10$hashPend")).thenReturn(true);
+    ResponseStatusException exNoVerificado = assertThrows(
+        ResponseStatusException.class,
+        () -> authService.login(new LoginRequestDTO("pendiente@apexiron.com", "ApexIron2026!")));
+    assertEquals(HttpStatus.FORBIDDEN, exNoVerificado.getStatusCode());
   }
 
   @Test

@@ -3,6 +3,9 @@ package com.apexiron.ecommerce.integration;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -14,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -21,11 +25,13 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.apexiron.ecommerce.model.Usuario;
 import com.apexiron.ecommerce.repository.UsuarioRepository;
+import com.apexiron.ecommerce.service.EmailService;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -45,6 +51,9 @@ class SecurityIntegrationTest {
 
   @Autowired
   private PasswordEncoder passwordEncoder;
+
+  @MockitoBean
+  private EmailService emailService;
 
   @Test
   @DisplayName("Rutas publicas funcionan sin token y rutas protegidas devuelven 401 JSON sin token o con token invalido")
@@ -73,7 +82,7 @@ class SecurityIntegrationTest {
   @DisplayName("Registro cifra contrasena con BCrypt, ignora intentos de escalar isAdmin y valida roles y propiedad de recursos")
   void rolesPropiedadBcryptYProteccionIsAdmin() throws Exception {
     // se registro al usuario a intentando enviar isAdmin en true para comprobar que se ignora y siempre queda en falso
-    MvcResult regA = mockMvc.perform(post("/api/auth/register")
+    mockMvc.perform(post("/api/auth/register")
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {
@@ -87,8 +96,8 @@ class SecurityIntegrationTest {
                 }
                 """))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.usuario.isAdmin").value(false))
-        .andReturn();
+        .andExpect(jsonPath("$.requiereVerificacion").value(true));
+    MvcResult regA = verificarCorreoYAutenticar("usera.sec@apexiron.com", "UsuarioA");
     String tokenA = "Bearer " + extraerString(regA, "token");
     int idA = extraerUsuarioId(regA);
 
@@ -99,7 +108,7 @@ class SecurityIntegrationTest {
     assertFalse(guardadoA.getIsAdmin());
 
     // se registro al usuario b para validar que el usuario a no puede leer ni modificar recursos ajenos
-    MvcResult regB = mockMvc.perform(post("/api/auth/register")
+    mockMvc.perform(post("/api/auth/register")
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {
@@ -112,7 +121,8 @@ class SecurityIntegrationTest {
                 }
                 """))
         .andExpect(status().isCreated())
-        .andReturn();
+        .andExpect(jsonPath("$.requiereVerificacion").value(true));
+    MvcResult regB = verificarCorreoYAutenticar("userb.sec@apexiron.com", "UsuarioB");
     String tokenB = "Bearer " + extraerString(regB, "token");
     int idB = extraerUsuarioId(regB);
 
@@ -262,6 +272,22 @@ class SecurityIntegrationTest {
     mockMvc.perform(delete("/api/usuarios/" + idB).header(HttpHeaders.AUTHORIZATION, adminBearer))
         .andExpect(status().isNoContent());
     usuarioRepository.deleteById(admin.getId());
+  }
+
+  private MvcResult verificarCorreoYAutenticar(String correo, String nombre) throws Exception {
+    ArgumentCaptor<String> otpCaptor = ArgumentCaptor.forClass(String.class);
+    verify(emailService).enviarCodigoVerificacion(eq(correo), eq(nombre), otpCaptor.capture(), anyInt());
+    return mockMvc.perform(post("/api/auth/verify-email")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {
+                  "correo": "%s",
+                  "codigo": "%s"
+                }
+                """.formatted(correo, otpCaptor.getValue())))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.usuario.isAdmin").value(false))
+        .andReturn();
   }
 
   private int extraerInt(MvcResult result, String campo) throws Exception {

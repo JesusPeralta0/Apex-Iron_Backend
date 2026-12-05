@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS usuario (
     telefono VARCHAR(10) NOT NULL,
     direccion VARCHAR(255) NOT NULL,
     is_admin BIT(1) NOT NULL DEFAULT 0,
+    email_verificado BIT(1) NOT NULL DEFAULT 1,
     PRIMARY KEY (id_usuario),
     CONSTRAINT uk_usuario_correo UNIQUE (correo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -42,6 +43,22 @@ CREATE TABLE IF NOT EXISTS password_reset_token (
     PRIMARY KEY (id_token),
     INDEX idx_reset_token_usuario (usuario_id_usuario),
     CONSTRAINT fk_reset_token_usuario
+        FOREIGN KEY (usuario_id_usuario)
+        REFERENCES usuario (id_usuario)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS email_verification_token (
+    id_token INT NOT NULL AUTO_INCREMENT,
+    usuario_id_usuario INT NOT NULL,
+    codigo_hash VARCHAR(255) NOT NULL,
+    fecha_expiracion DATETIME NOT NULL,
+    intentos INT NOT NULL DEFAULT 0,
+    usado BIT(1) NOT NULL DEFAULT 0,
+    fecha_creacion DATETIME NOT NULL,
+    PRIMARY KEY (id_token),
+    INDEX idx_email_verif_usuario (usuario_id_usuario),
+    CONSTRAINT fk_email_verif_usuario
         FOREIGN KEY (usuario_id_usuario)
         REFERENCES usuario (id_usuario)
         ON DELETE CASCADE
